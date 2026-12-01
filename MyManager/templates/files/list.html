@@ -12,14 +12,12 @@
   <h1>Список файлов</h1>
 
   <div class="main-block">
-    <div class="files-search-filters">
-      <input class="mm-d-input" type="text" placeholder="Отдел">
-      <input class="mm-d-input" type="text" placeholder="Тип документа">
-      <input class="mm-d-input" type="text" placeholder="Категория">
-      <input class="mm-d-input" type="text" placeholder="Тэг">
+    <form method="get" class="files-search-filters">
+      {{ form.as_p }}
 
-      <button class="mm-d-button">Поиск</button>
-    </div>
+      <button class="mm-d-button" type="submit">Фильтровать</button>
+      <a class="mm-d-button" href="{% url 'list-files' %}">Сбросить</a>
+    </form>
   </div>
 </section>
 {% endblock %}
