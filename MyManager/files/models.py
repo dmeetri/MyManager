@@ -8,6 +8,8 @@ from django.db import models
 from django.utils import timezone
 from django.utils.text import slugify
 
+# TODO Добавить шифрование файла
+
 # Формируем стабильный путь по UUID документа, чтобы имена файлов не конфликтовали
 def document_upload_path(instance, filename):
     return f"documents/{instance.uuid}/{filename}"
