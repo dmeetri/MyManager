@@ -1,4 +1,9 @@
 {% extends 'base.html' %}
+{% load static %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/files/files.css' %}">
+{% endblock %}
 
 {% block title %}Список файлов{% endblock %}
 
@@ -6,8 +11,15 @@
 <section class="section-container">
   <h1>Список файлов</h1>
 
-  <div class="main-block"></div>
+  <div class="main-block">
+    <div class="files-search-filters">
+      <input class="mm-d-input" type="text" placeholder="Отдел">
+      <input class="mm-d-input" type="text" placeholder="Тип документа">
+      <input class="mm-d-input" type="text" placeholder="Категория">
+      <input class="mm-d-input" type="text" placeholder="Тэг">
 
-  <div class="main-block"></div>
+      <button class="mm-d-button">Поиск</button>
+    </div>
+  </div>
 </section>
 {% endblock %}
