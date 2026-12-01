@@ -1,4 +1,5 @@
 from django.views.generic import CreateView, ListView, DetailView, DeleteView, UpdateView
+from django.urls import reverse_lazy
 
 from . import models
 
@@ -6,14 +7,16 @@ from . import models
 # Добавить декораторы для требования входа в систему
 
 class CreateFileView(CreateView):
-    pass
+    model = models.Document
+    template_name = 'files/create.html'
+    success_url = reverse_lazy('files-list')
 
 
 class ListFilesView(ListView):
     model = models.Document
     template_name = "files/list.html"
     context_object_name = "file"
-    paginate_by = 20
+    paginate_by = 50
 
 
 class DetailFileView(DetailView):

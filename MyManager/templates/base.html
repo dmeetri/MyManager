@@ -10,39 +10,43 @@
   <title>MyFiles | {% block title %}{% endblock %}</title>
 </head>
 <body>
-  <aside id="aside">
-    <div class="aside-header">
-      <span>АО "103 БТРЗ"</span>
+  <div class="root-content">
+    <aside id="aside">
+      <div class="aside-header">
+        <span>АО "103 БТРЗ"</span>
 
-      <button>
-        <img src="{% static 'icons/hamburger-button.svg' %}">
-      </button>
-    </div>
+        <button>
+          <img src="{% static 'icons/hamburger-button.svg' %}">
+        </button>
+      </div>
 
-    <div class="aside-section">
-      <div class="aside-section-content">
-        <h4>Файлы</h4>
+      <div class="aside-section">
+        <div class="aside-section-content">
+          <h4>Файлы</h4>
 
-        <a href="#">Список файлов</a>
-        <a href="#">Загрузить файл</a>
+          <a href="{% url 'list-files' %}">Список файлов</a>
+          <a href="{% url 'create-file' %}">Загрузить файл</a>
+        </div>
+      </div>
+
+      <div class="aside-section">
+        <div class="aside-section-content">
+          <h4>Администратор</h4>
+
+          <a href="#">Отделы</a>
+          <a href="#">Категории</a>
+          <a href="#">Тэги</a>
+          <a href="#">Файлы</a>
+          <a href="#">Пользователи</a>
+        </div>
+      </div>
+    </aside>
+
+    <div id="main-content-container">
+      <div class="container">
+        {% block content %}103 BTRZ{% endblock %}
       </div>
     </div>
-
-    <div class="aside-section">
-      <div class="aside-section-content">
-        <h4>Администратор</h4>
-
-        <a href="#">Отделы</a>
-        <a href="#">Категории</a>
-        <a href="#">Тэги</a>
-        <a href="#">Файлы</a>
-        <a href="#">Пользователи</a>
-      </div>
-    </div>
-  </aside>
-
-  <section id="main-cntent-section">
-    {% block content %}103 BTRZ{% endblock %}
-  </section>
+  </div>
 </body>
 </html>
