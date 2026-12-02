@@ -32,18 +32,6 @@ h4 {
   color: var(--color-gray);
 }
 
-/* UI */
-
-.mm-d-input, .mm-d-button {
-  width: 100%;
-  font-size: 15px;
-  padding: 7px 10px;
-  border: 1px solid var(--color-border);
-}
-.mm-d-button:hover {
-  background-color: var(--color-border);
-}
-
 
 /* ROOT */
 
