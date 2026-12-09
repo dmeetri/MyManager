@@ -2,22 +2,74 @@
 {% load static %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="{% static 'css/files/files.css' %}">
+  <link rel="stylesheet" href="{% static 'css/files/files.css' %}">
 {% endblock %}
-
 {% block title %}Список файлов{% endblock %}
 
 {% block content %}
 <section class="section-container">
-  <h1>Список файлов</h1>
+  <div class="page-header">
+    <h1>Список файлов</h1>
+    <div class="page-header__actions">
+      <a class="button button--primary" href="{% url 'files:document_create' %}">+ Загрузить файл</a>
+      <a class="button" href="{% url 'files:document_trash' %}">Корзина</a>
+    </div>
+  </div>
 
   <div class="main-block">
     <form method="get" class="files-search-filters">
-      {{ form.as_p }}
+      {{ form.q }}
+      {{ form.category }}
+      {{ form.department }}
+      {{ form.status }}
+      {{ form.tag }}
+      <button class="button button--primary" type="submit">Фильтровать</button>
+      <a class="button" href="{% url 'files:document_list' %}">Сбросить</a>
+    </form>
+  </div>
 
-      <button class="button" type="submit">Фильтровать</button>
-      <a class="button" href="{% url 'list-files' %}">Сбросить</a>
-    </form> 
+  <div class="main-block">
+    {% if documents %}
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Название</th>
+            <th>Категория</th>
+            <th>Отдел</th>
+            <th>Статус</th>
+            <th>Размер</th>
+            <th>Дата</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for doc in documents %}
+          <tr>
+            <td>
+              <a class="link-strong" href="{% url 'files:document_detail' doc.pk %}">{{ doc.title }}</a>
+              {% if doc.original_filename %}
+                <div class="muted">{{ doc.original_filename }}</div>
+              {% endif %}
+            </td>
+            <td>{{ doc.category|default:"—" }}</td>
+            <td>{{ doc.department|default:"—" }}</td>
+            <td>
+              <span class="badge badge--{{ doc.status }}">{{ doc.get_status_display }}</span>
+            </td>
+            <td>{{ doc.file_size|filesizeformat }}</td>
+            <td>{{ doc.uploaded_at|date:"d.m.Y H:i" }}</td>
+            <td class="row-actions">
+              <a class="button button--sm" href="{% url 'files:document_download' doc.pk %}">Скачать</a>
+              <a class="button button--sm" href="{% url 'files:document_update' doc.pk %}">Изменить</a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% include 'files/_pagination.html' %}
+    {% else %}
+      <p class="empty">Файлы не найдены.</p>
+    {% endif %}
   </div>
 </section>
 {% endblock %}

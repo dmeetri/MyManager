@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/files/files.css' %}">{% endblock %}
+{% block title %}Категории тэгов{% endblock %}
+
+{% block content %}
+<section class="section-container">
+  <div class="page-header">
+    <h1>Категории тэгов</h1>
+    <a class="button button--primary" href="{% url 'files:tagcategory_create' %}">+ Добавить</a>
+  </div>
+  <div class="main-block">
+    <table class="data-table">
+      <thead><tr><th>Название</th><th>Slug</th><th></th></tr></thead>
+      <tbody>
+        {% for c in categories %}
+        <tr>
+          <td>{{ c.name }}</td>
+          <td class="muted">{{ c.slug }}</td>
+          <td class="row-actions">
+            <a class="button button--sm" href="{% url 'files:tagcategory_update' c.pk %}">Изменить</a>
+            <a class="button button--sm button--danger" href="{% url 'files:tagcategory_delete' c.pk %}">Удалить</a>
+          </td>
+        </tr>
+        {% empty %}<tr><td colspan="3" class="empty">Нет записей.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

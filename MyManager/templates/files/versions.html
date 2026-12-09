@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/files/files.css' %}">{% endblock %}
+{% block title %}Версии — {{ document.title }}{% endblock %}
+
+{% block content %}
+<section class="section-container">
+  <div class="page-header">
+    <h1>Версии: {{ document.title }}</h1>
+    <a class="button" href="{% url 'files:document_detail' document.pk %}">← К документу</a>
+  </div>
+  <div class="main-block">
+    <table class="data-table">
+      <thead><tr><th>Версия</th><th>Файл</th><th>Размер</th><th>Загружен</th><th></th></tr></thead>
+      <tbody>
+        {% for v in versions reversed %}
+        <tr {% if v.pk == document.pk %}class="row-current"{% endif %}>
+          <td>v{{ v.version }}{% if v.is_latest %} <span class="badge badge--active">актуальна</span>{% endif %}</td>
+          <td>{{ v.original_filename }}</td>
+          <td>{{ v.file_size|filesizeformat }}</td>
+          <td>{{ v.uploaded_at|date:"d.m.Y H:i" }}</td>
+          <td><a class="button button--sm" href="{% url 'files:document_detail' v.pk %}">Открыть</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
