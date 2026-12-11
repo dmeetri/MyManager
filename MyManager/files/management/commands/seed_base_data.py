@@ -1,5 +1,6 @@
 from django.core.management.base import BaseCommand
 from django.db import transaction
+from django.utils.text import slugify
 
 from files.models import Department, DocumentCategory, Tag, TagCategory
 
@@ -128,14 +129,18 @@ class Command(BaseCommand):
         created = 0
         for parent_name, children in CATEGORY_TREE.items():
             parent, parent_created = DocumentCategory.objects.get_or_create(
-                name=parent_name
+                name=parent_name,
+                defaults={"slug": slugify(parent_name, allow_unicode=True)},
             )
             if parent_created:
                 created += 1
             for child_name in children:
                 _, child_created = DocumentCategory.objects.get_or_create(
                     name=child_name,
-                    defaults={"parent": parent},
+                    defaults={
+                        "parent": parent,
+                        "slug": slugify(child_name, allow_unicode=True),
+                    },
                 )
                 if child_created:
                     created += 1
@@ -145,11 +150,15 @@ class Command(BaseCommand):
     def _seed_tags(self) -> int:
         created = 0
         for cat_name, tags in TAG_TREE.items():
-            tag_cat, _ = TagCategory.objects.get_or_create(name=cat_name)
+            tag_cat, _ = TagCategory.objects.get_or_create(
+                name=cat_name,
+                defaults={"slug": slugify(cat_name, allow_unicode=True)},
+            )
             for tag_name in tags:
                 _, was_created = Tag.objects.get_or_create(
                     name=tag_name,
                     category=tag_cat,
+                    defaults={"slug": slugify(tag_name, allow_unicode=True)},
                 )
                 if was_created:
                     created += 1
