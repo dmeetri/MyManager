@@ -1,6 +1,7 @@
 import json
 import time
 
+from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.http import StreamingHttpResponse
 from django.views import View
 from django.views.generic import TemplateView
@@ -8,12 +9,17 @@ from django.views.generic import TemplateView
 from .services import collect_metrics
 
 
-class DashboardView(TemplateView):
+class DashboardView(LoginRequiredMixin, UserPassesTestMixin, TemplateView):
     template_name = "metrics/data.html"
 
+    def test_func(self):
+        return self.request.user.is_staff
 
-class MetricsStreamView(View):
+
+class MetricsStreamView(LoginRequiredMixin, UserPassesTestMixin, View):
     """SSE-поток: раз в секунду отправляет JSON с метриками."""
+    def test_func(self):
+        return self.request.user.is_staff
 
     def get(self, request):
         def event_stream():

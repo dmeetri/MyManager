@@ -22,6 +22,7 @@ INSTALLED_APPS = [
 
     'files',
     'metrics',
+    'users',
 ]
 
 MIDDLEWARE = [
@@ -95,12 +96,15 @@ AUTH_PASSWORD_VALIDATORS = [
     },
 ]
 
+LOGIN_URL = "login"
+LOGIN_REDIRECT_URL = "metrics:dashboard"
+LOGOUT_REDIRECT_URL = "login"
+
 # TIME
 
-LANGUAGE_CODE = 'en-us'
+LANGUAGE_CODE = "ru-ru"
+USE_I18N = True
 
 TIME_ZONE = 'UTC'
-
-USE_I18N = True
 
 USE_TZ = True

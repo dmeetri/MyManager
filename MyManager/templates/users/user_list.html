@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/users/users.css' %}">{% endblock %}
+{% block title %}Пользователи{% endblock %}
+
+{% block content %}
+<section class="section-container">
+  <div class="page-header">
+    <h1>Пользователи</h1>
+    <a class="button button--primary" href="{% url 'users:user_create' %}">+ Добавить</a>
+  </div>
+  <div class="main-block table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr><th>Логин</th><th>Имя</th><th>Email</th><th>Группы</th><th>Статус</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+        <tr>
+          <td>{{ u.username }}</td>
+          <td>{{ u.get_full_name|default:"—" }}</td>
+          <td>{{ u.email|default:"—" }}</td>
+          <td>
+            {% for g in u.groups.all %}<span class="tag">{{ g.name }}</span>{% empty %}—{% endfor %}
+          </td>
+          <td>
+            {% if not u.is_active %}<span class="badge badge--superseded">заблокирован</span>
+            {% elif u.is_superuser %}<span class="badge badge--conf-secret">superuser</span>
+            {% elif u.is_staff %}<span class="badge badge--conf-confidential">staff</span>
+            {% else %}<span class="badge badge--active">активен</span>{% endif %}
+          </td>
+          <td class="row-actions">
+            <div class="row-actions__inner">
+              <a class="button button--sm" href="{% url 'users:user_update' u.pk %}">Изменить</a>
+              {% if u.pk != user.pk %}
+                <a class="button button--sm button--danger" href="{% url 'users:user_delete' u.pk %}">Удалить</a>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% empty %}<tr><td colspan="6" class="empty">Нет пользователей.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+    {% include 'files/_pagination.html' %}
+  </div>
+</section>
+{% endblock %}

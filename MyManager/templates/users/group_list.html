@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/users/users.css' %}">{% endblock %}
+{% block title %}Группы{% endblock %}
+
+{% block content %}
+<section class="section-container">
+  <div class="page-header">
+    <h1>Группы</h1>
+    <a class="button button--primary" href="{% url 'users:group_create' %}">+ Добавить</a>
+  </div>
+  <div class="main-block table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Название</th><th>Права</th><th>Пользователей</th><th></th></tr></thead>
+      <tbody>
+        {% for g in groups %}
+        <tr>
+          <td>{{ g.name }}</td>
+          <td class="muted">{{ g.permissions.count }} шт.</td>
+          <td>{{ g.user_set.count }}</td>
+          <td class="row-actions">
+            <div class="row-actions__inner">
+              <a class="button button--sm" href="{% url 'users:group_update' g.pk %}">Изменить</a>
+              <a class="button button--sm button--danger" href="{% url 'users:group_delete' g.pk %}">Удалить</a>
+            </div>
+          </td>
+        </tr>
+        {% empty %}<tr><td colspan="4" class="empty">Групп нет.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+    {% include 'files/_pagination.html' %}
+  </div>
+</section>
+{% endblock %}

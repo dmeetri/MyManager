@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/users/users.css' %}">{% endblock %}
+{% block title %}Профиль{% endblock %}
+
+{% block content %}
+<section class="section-container">
+  <div class="form-page">
+    <div class="page-header">
+      <h1>Мой профиль</h1>
+      <span class="muted">Логин: <b>{{ user.username }}</b></span>
+    </div>
+    <form method="post" class="main-block form-card">
+      {% csrf_token %}
+      {% include 'files/_form_fields.html' %}
+      <div class="form-actions">
+        <button class="button button--primary" type="submit">Сохранить</button>
+      </div>
+    </form>
+  </div>
+</section>
+{% endblock %}

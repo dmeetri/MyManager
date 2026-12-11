@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/users/users.css' %}">{% endblock %}
+{% block title %}Группа{% endblock %}
+
+{% block content %}
+<section class="section-container">
+  <div class="form-page">
+    <div class="page-header">
+      <h1>{% if object %}Редактирование группы{% else %}Новая группа{% endif %}</h1>
+      <a class="button" href="{% url 'users:group_list' %}">← К списку</a>
+    </div>
+    <form method="post" class="main-block form-card">
+      {% csrf_token %}
+
+      <div class="form-row {% if form.name.errors %}form-row--error{% endif %}">
+        <label for="{{ form.name.id_for_label }}">Название группы</label>
+        {{ form.name }}
+        {% for e in form.name.errors %}<div class="error">{{ e }}</div>{% endfor %}
+      </div>
+
+      <div class="form-row">
+        <div class="perms-header">
+          <label>Права</label>
+          <div class="perms-actions">
+            <button type="button" class="button button--sm" data-perms-all>Выбрать все</button>
+            <button type="button" class="button button--sm" data-perms-none>Снять все</button>
+          </div>
+        </div>
+        <div class="perms-list">
+          {{ form.permissions }}
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button class="button button--primary" type="submit">Сохранить</button>
+        <a class="button" href="{% url 'users:group_list' %}">Отмена</a>
+      </div>
+    </form>
+  </div>
+</section>
+
+<script>
+  document.querySelector('[data-perms-all]')?.addEventListener('click', function () {
+    document.querySelectorAll('.perms-list input[type=checkbox]').forEach(c => c.checked = true);
+  });
+  document.querySelector('[data-perms-none]')?.addEventListener('click', function () {
+    document.querySelectorAll('.perms-list input[type=checkbox]').forEach(c => c.checked = false);
+  });
+</script>
+{% endblock %}

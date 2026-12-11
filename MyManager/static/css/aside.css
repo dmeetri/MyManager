@@ -52,3 +52,30 @@ aside.is-collapsed .aside-section {
   background-color: var(--color-gray-hover);
   box-shadow: 0 0 29px -9px rgba(0, 0, 0, 0.45);
 }
+/* ---------- блок пользователя ---------- */
+.aside-user {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--color-border);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.aside-user__name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-white);
+}
+.aside-user__links {
+  display: flex;
+  gap: 10px;
+  font-size: 12px;
+}
+.aside-user__links a,
+.aside-user__links button {
+  color: var(--color-gray);
+  transition: color 0.15s;
+}
+.aside-user__links a:hover,
+.aside-user__links button:hover { color: var(--color-orange); }
+.aside-logout { display: inline; }
+aside.is-collapsed .aside-user { display: none; }
