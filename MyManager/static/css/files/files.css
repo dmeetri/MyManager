@@ -196,3 +196,63 @@
 }
 .message--error { border-left-color: #ff6b6b; }
 .message--success { border-left-color: #5ecb5e; }
+
+/* ---------- обёртка формы (фильтры + колонки) ---------- */
+.files-controls { display: flex; flex-direction: column; gap: 10px; }
+
+/* ---------- панель выбора колонок ---------- */
+.columns-panel {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--color-border);
+}
+.columns-panel > summary {
+  cursor: pointer;
+  color: var(--color-gray);
+  font-size: 13px;
+  user-select: none;
+  padding: 4px 0;
+}
+.columns-panel > summary:hover { color: var(--color-white); }
+.columns-panel[open] > summary { color: var(--color-white); }
+
+.columns-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 10px;
+}
+
+.columns-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 4px 16px;
+}
+
+.col-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px;
+  font-size: 13px;
+  color: var(--color-gray);
+  cursor: pointer;
+  border-radius: 2px;
+  user-select: none;
+}
+.col-checkbox:hover { background-color: var(--color-gray-hover); color: var(--color-white); }
+.col-checkbox input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--color-orange);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+/* ---------- таблица: горизонтальный скролл при большом числе колонок ---------- */
+.table-wrap {
+  overflow-x: auto;
+}
+.table-wrap .data-table {
+  min-width: max-content;
+}

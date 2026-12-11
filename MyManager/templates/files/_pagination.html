@@ -1,11 +1,11 @@
 {% if is_paginated %}
   <div class="pagination">
     {% if page_obj.has_previous %}
-      <a class="button button--sm" href="?{% for k,v in request.GET.items %}{% if k != 'page' %}{{ k }}={{ v }}&{% endif %}{% endfor %}page={{ page_obj.previous_page_number }}">← Назад</a>
+      <a class="button button--sm" href="?{% for k, vals in request.GET.lists %}{% if k != 'page' %}{% for v in vals %}{{ k }}={{ v|urlencode }}&{% endfor %}{% endif %}{% endfor %}page={{ page_obj.previous_page_number }}">← Назад</a>
     {% endif %}
     <span class="pagination__info">Стр. {{ page_obj.number }} из {{ page_obj.paginator.num_pages }}</span>
     {% if page_obj.has_next %}
-      <a class="button button--sm" href="?{% for k,v in request.GET.items %}{% if k != 'page' %}{{ k }}={{ v }}&{% endif %}{% endfor %}page={{ page_obj.next_page_number }}">Вперёд →</a>
+      <a class="button button--sm" href="?{% for k, vals in request.GET.lists %}{% if k != 'page' %}{% for v in vals %}{{ k }}={{ v|urlencode }}&{% endfor %}{% endif %}{% endfor %}page={{ page_obj.next_page_number }}">Вперёд →</a>
     {% endif %}
   </div>
 {% endif %}

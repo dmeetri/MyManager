@@ -16,29 +16,70 @@
     </div>
   </div>
 
-  <div class="main-block">
-    <form method="get" class="files-search-filters">
-      {{ form.q }}
-      {{ form.category }}
-      {{ form.department }}
-      {{ form.status }}
-      {{ form.tag }}
-      <button class="button button--primary" type="submit">Фильтровать</button>
-      <a class="button" href="{% url 'files:document_list' %}">Сбросить</a>
-    </form>
-  </div>
+  <form method="get" class="files-controls">
+    {# маркер, что колонки уже приходили из формы #}
+    <input type="hidden" name="_cols" value="1">
 
-  <div class="main-block">
+    <div class="main-block">
+      <div class="files-search-filters">
+        {{ form.q }}
+        {{ form.category }}
+        {{ form.department }}
+        {{ form.status }}
+        {{ form.tag }}
+        <button class="button button--primary" type="submit">Фильтровать</button>
+        <a class="button" href="{% url 'files:document_list' %}">Сбросить</a>
+      </div>
+
+      <details class="columns-panel" {% if not selected_columns %}open{% endif %}>
+        <summary>Колонки таблицы ({{ selected_columns|length }} из {{ all_columns|length }})</summary>
+
+        <div class="columns-actions">
+          <button type="button" class="button button--sm"
+                  onclick="document.querySelectorAll('input[name=cols]').forEach(c=>c.checked=true); this.form.submit();">
+            Показать все
+          </button>
+          <button type="button" class="button button--sm"
+                  onclick="document.querySelectorAll('input[name=cols]').forEach(c=>c.checked=false); this.form.submit();">
+            Скрыть все
+          </button>
+          <a class="button button--sm" href="{% url 'files:document_list' %}">По умолчанию</a>
+        </div>
+
+        <div class="columns-grid">
+          {% for key, label in all_columns %}
+            <label class="col-checkbox">
+              <input type="checkbox" name="cols" value="{{ key }}"
+                     {% if key in selected_columns %}checked{% endif %}
+                     onchange="this.form.submit()">
+              <span>{{ label }}</span>
+            </label>
+          {% endfor %}
+        </div>
+      </details>
+    </div>
+  </form>
+
+  <div class="main-block table-wrap">
     {% if documents %}
       <table class="data-table">
         <thead>
           <tr>
             <th>Название</th>
-            <th>Категория</th>
-            <th>Отдел</th>
-            <th>Статус</th>
-            <th>Размер</th>
-            <th>Дата</th>
+            {% if "document_number" in selected_columns %}<th>Номер</th>{% endif %}
+            {% if "category" in selected_columns %}<th>Категория</th>{% endif %}
+            {% if "department" in selected_columns %}<th>Отдел</th>{% endif %}
+            {% if "author" in selected_columns %}<th>Автор</th>{% endif %}
+            {% if "signed_by" in selected_columns %}<th>Подписал</th>{% endif %}
+            {% if "source" in selected_columns %}<th>Источник</th>{% endif %}
+            {% if "status" in selected_columns %}<th>Статус</th>{% endif %}
+            {% if "confidentiality" in selected_columns %}<th>Доступ</th>{% endif %}
+            {% if "extension" in selected_columns %}<th>Тип</th>{% endif %}
+            {% if "file_size" in selected_columns %}<th>Размер</th>{% endif %}
+            {% if "version" in selected_columns %}<th>Версия</th>{% endif %}
+            {% if "document_date" in selected_columns %}<th>Дата документа</th>{% endif %}
+            {% if "uploaded_at" in selected_columns %}<th>Загружен</th>{% endif %}
+            {% if "retention_until" in selected_columns %}<th>Хранить до</th>{% endif %}
             <th></th>
           </tr>
         </thead>
@@ -51,13 +92,24 @@
                 <div class="muted">{{ doc.original_filename }}</div>
               {% endif %}
             </td>
-            <td>{{ doc.category|default:"—" }}</td>
-            <td>{{ doc.department|default:"—" }}</td>
-            <td>
+            {% if "document_number" in selected_columns %}<td>{{ doc.document_number|default:"—" }}</td>{% endif %}
+            {% if "category" in selected_columns %}<td>{{ doc.category|default:"—" }}</td>{% endif %}
+            {% if "department" in selected_columns %}<td>{{ doc.department|default:"—" }}</td>{% endif %}
+            {% if "author" in selected_columns %}<td>{{ doc.author|default:"—" }}</td>{% endif %}
+            {% if "signed_by" in selected_columns %}<td>{{ doc.signed_by|default:"—" }}</td>{% endif %}
+            {% if "source" in selected_columns %}<td>{{ doc.source|default:"—" }}</td>{% endif %}
+            {% if "status" in selected_columns %}<td>
               <span class="badge badge--{{ doc.status }}">{{ doc.get_status_display }}</span>
-            </td>
-            <td>{{ doc.file_size|filesizeformat }}</td>
-            <td>{{ doc.uploaded_at|date:"d.m.Y H:i" }}</td>
+            </td>{% endif %}
+            {% if "confidentiality" in selected_columns %}<td>
+              <span class="badge badge--conf-{{ doc.confidentiality }}">{{ doc.get_confidentiality_display }}</span>
+            </td>{% endif %}
+            {% if "extension" in selected_columns %}<td>{{ doc.extension|default:"—"|upper }}</td>{% endif %}
+            {% if "file_size" in selected_columns %}<td>{{ doc.file_size|filesizeformat }}</td>{% endif %}
+            {% if "version" in selected_columns %}<td>v{{ doc.version }}</td>{% endif %}
+            {% if "document_date" in selected_columns %}<td>{{ doc.document_date|date:"d.m.Y"|default:"—" }}</td>{% endif %}
+            {% if "uploaded_at" in selected_columns %}<td>{{ doc.uploaded_at|date:"d.m.Y H:i" }}</td>{% endif %}
+            {% if "retention_until" in selected_columns %}<td>{{ doc.retention_until|date:"d.m.Y"|default:"—" }}</td>{% endif %}
             <td class="row-actions">
               <a class="button button--sm" href="{% url 'files:document_download' doc.pk %}">Скачать</a>
               <a class="button button--sm" href="{% url 'files:document_update' doc.pk %}">Изменить</a>

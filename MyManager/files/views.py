@@ -1,5 +1,6 @@
 import os
 
+from django.db.models import Q
 from django.contrib import messages
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect
@@ -17,6 +18,24 @@ from .models import (
     Department, Document, DocumentCategory, Tag, TagCategory,
 )
 
+TOGGLEABLE_COLUMNS = [
+    ("document_number",   "Номер"),
+    ("category",          "Категория"),
+    ("department",        "Отдел"),
+    ("author",            "Автор"),
+    ("signed_by",         "Подписал"),
+    ("source",            "Источник"),
+    ("status",            "Статус"),
+    ("confidentiality",   "Конфиденциальность"),
+    ("extension",         "Тип файла"),
+    ("file_size",         "Размер"),
+    ("version",           "Версия"),
+    ("document_date",     "Дата документа"),
+    ("uploaded_at",       "Дата загрузки"),
+    ("retention_until",   "Хранить до"),
+]
+DEFAULT_COLUMNS   = ["category", "department", "status", "file_size", "uploaded_at"]
+VALID_COLUMN_KEYS = {k for k, _ in TOGGLEABLE_COLUMNS}
 
 def _build_version_chain(doc: Document):
     """Все версии документа от первой к последней."""
@@ -47,11 +66,14 @@ class DocumentListView(ListView):
         )
         g = self.request.GET
         if g.get("q"):
-            qs = qs.filter(title__icontains=g["q"]) | qs.filter(
-                description__icontains=g["q"]
-            ) | qs.filter(document_number__icontains=g["q"]) | qs.filter(
-                author__icontains=g["q"]
-            ) | qs.filter(original_filename__icontains=g["q"])
+            q = g["q"]
+            qs = qs.filter(
+                Q(title__icontains=q)
+                | Q(description__icontains=q)
+                | Q(document_number__icontains=q)
+                | Q(author__icontains=q)
+                | Q(original_filename__icontains=q)
+            )
         if g.get("category"):
             qs = qs.filter(category_id=g["category"])
         if g.get("department"):
@@ -65,6 +87,18 @@ class DocumentListView(ListView):
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         ctx["form"] = DocumentFilterForm(self.request.GET or None)
+        ctx["all_columns"] = TOGGLEABLE_COLUMNS
+
+        # Логика выбора колонок:
+        #  - первый заход без параметров → дефолт
+        #  - форма была отправлена (есть _cols=1 или cols=...) → берём что пришло
+        #    (если чекбоксы все сняли — selected пуст, покажем только «Название» и «Действия»)
+        if "_cols" in self.request.GET or "cols" in self.request.GET:
+            selected = set(self.request.GET.getlist("cols"))
+        else:
+            selected = set(DEFAULT_COLUMNS)
+
+        ctx["selected_columns"] = selected & VALID_COLUMN_KEYS
         return ctx
 
 
