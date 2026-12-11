@@ -50,5 +50,28 @@
       {% block content %}103 BTRZ{% endblock %}
     </div>
   </div>
+
+  <script>
+  (function () {
+    var aside = document.getElementById('aside');
+    if (!aside) return;
+    var KEY = 'app:aside-collapsed';
+    var btn = aside.querySelector('.aside-header button');
+
+    if (localStorage.getItem(KEY) === '1') {
+      aside.classList.add('is-collapsed');
+    }
+
+    if (btn) {
+      btn.addEventListener('click', function () {
+        aside.classList.toggle('is-collapsed');
+        localStorage.setItem(
+          KEY,
+          aside.classList.contains('is-collapsed') ? '1' : '0'
+        );
+      });
+    }
+  })();
+</script>
 </body>
 </html>
