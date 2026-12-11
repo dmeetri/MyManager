@@ -17,14 +17,21 @@ def document_upload_path(instance, filename):
 
 # Подразделение / организация, к которой относится документ
 class Department(models.Model):
-    name = models.CharField(max_length=255, unique=True)
-    code = models.CharField(max_length=50, blank=True)
+    name = models.CharField(
+        max_length=255, unique=True,
+        help_text="Название подразделения. Пример: Бухгалтерия",
+    )
+    code = models.CharField(
+        max_length=50, blank=True,
+        help_text="Внутренний код для интеграций. Пример: BUH-01",
+    )
     parent = models.ForeignKey(
         "self",
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
         related_name="children",
+        help_text="Родительский отдел в иерархии. Пример: Администрация",
     )
 
     def __str__(self):
@@ -34,15 +41,19 @@ class Department(models.Model):
 # Тип документа: рапорт, дефектный акт, приказ и т.д.
 # Дерево нужно, чтобы группировать типы по разделам
 class DocumentCategory(models.Model):
-    name = models.CharField(max_length=255, unique=True)
+    name = models.CharField(
+        max_length=255, unique=True,
+        help_text="Название категории документов. Пример: Дефектные акты",
+    )
     slug = models.SlugField(max_length=255, unique=True, blank=True)
-    description = models.TextField(blank=True)
-    parent = models.ForeignKey(
-        "self",
-        on_delete=models.SET_NULL,
-        null=True,
+    description = models.TextField(
         blank=True,
+        help_text="Для чего эта категория нужна. Пример: Акты осмотра оборудования",
+    )
+    parent = models.ForeignKey(
+        "self", on_delete=models.SET_NULL, null=True, blank=True,
         related_name="children",
+        help_text="Родительская категория в дереве. Пример: Техническая документация",
     )
 
     def save(self, *args, **kwargs):
@@ -57,7 +68,10 @@ class DocumentCategory(models.Model):
 # Категория тега: "формат", "тема", "проект" и т.п.
 # Нужна, чтобы отделять теги формата (pdf/excel/word/image) от смысловых
 class TagCategory(models.Model):
-    name = models.CharField(max_length=100, unique=True)
+    name = models.CharField(
+        max_length=100, unique=True,
+        help_text="Название группы тегов. Пример: Формат / Тема / Проект",
+    )
     slug = models.SlugField(max_length=100, unique=True, blank=True)
 
     def save(self, *args, **kwargs):
@@ -71,14 +85,15 @@ class TagCategory(models.Model):
 
 # Тег для поиска: pdf, excel, word, image, "отчётность", "2024" и т.п.
 class Tag(models.Model):
-    name = models.CharField(max_length=100)
+    name = models.CharField(
+        max_length=100,
+        help_text="Название тега. Пример: скан, pdf, 2024",
+    )
     slug = models.SlugField(max_length=100, blank=True)
     category = models.ForeignKey(
-        TagCategory,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
+        TagCategory, on_delete=models.SET_NULL, null=True, blank=True,
         related_name="tags",
+        help_text="Группа, к которой относится тег. Пример: Формат",
     )
 
     class Meta:
@@ -113,67 +128,85 @@ class Document(models.Model):
     uuid = models.UUIDField(default=uuid.uuid4, editable=False, unique=True)
 
     # --- Реквизиты документа ---
-    title = models.CharField(max_length=500)
-    description = models.TextField(blank=True)
-    document_number = models.CharField(max_length=100, blank=True)
-    category = models.ForeignKey(
-        DocumentCategory,
-        on_delete=models.SET_NULL,
-        null=True,
+    title = models.CharField(
+        max_length=500,
+        help_text="Короткое понятное название для поиска. Пример: Акт приёма-передачи за март",
+    )
+    description = models.TextField(
         blank=True,
+        help_text="Подробности о содержимом файла. Пример: Скан с приложениями на 5 листах",
+    )
+    document_number = models.CharField(
+        max_length=100, blank=True,
+        help_text="Регистрационный номер документа. Пример: 2024/АПП-015",
+    )
+    category = models.ForeignKey(
+        DocumentCategory, on_delete=models.SET_NULL, null=True, blank=True,
         related_name="documents",
+        help_text="Тип документа из справочника. Пример: Дефектный акт",
     )
 
     # --- Даты ---
-    document_date = models.DateField(null=True, blank=True)
+    document_date = models.DateField(
+        null=True, blank=True,
+        help_text="Дата, указанная на самом документе. Пример: 15.03.2024",
+    )
     uploaded_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     # --- Файл и его метаданные ---
-    file = models.FileField(upload_to=document_upload_path)
+    file = models.FileField(
+        upload_to=document_upload_path,
+        help_text="Сам файл для загрузки. Пример: akt_mart_2024.pdf",
+    )
     original_filename = models.CharField(max_length=500, blank=True)
     file_size = models.BigIntegerField(default=0)
     mime_type = models.CharField(max_length=255, blank=True)
     extension = models.CharField(max_length=20, blank=True, db_index=True)
-    # SHA-256 для быстрого поиска дублей и контроля целостности
     checksum = models.CharField(max_length=64, blank=True, db_index=True)
     pages_count = models.PositiveIntegerField(null=True, blank=True)
 
     # --- Авторство и принадлежность ---
     uploaded_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.SET_NULL,
-        null=True,
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True,
         related_name="uploaded_documents",
     )
     updated_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
         related_name="updated_documents",
     )
-    # Автор как строка, т.к. это может быть внешний контрагент или подписант
-    author = models.CharField(max_length=255, blank=True)
-    signed_by = models.CharField(max_length=255, blank=True)
-    department = models.ForeignKey(
-        Department,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="documents",
+    author = models.CharField(
+        max_length=255, blank=True,
+        help_text="Кто подготовил документ. Пример: Иванов И.И.",
     )
-    # Источник появления (скан, ЭДО, email и т.п.)
-    source = models.CharField(max_length=255, blank=True)
+    signed_by = models.CharField(
+        max_length=255, blank=True,
+        help_text="Кто подписал документ. Пример: Петров П.П., главный инженер",
+    )
+    department = models.ForeignKey(
+        Department, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="documents",
+        help_text="Отдел-владелец документа. Пример: Бухгалтерия",
+    )
+    source = models.CharField(
+        max_length=255, blank=True,
+        help_text="Откуда поступил файл. Пример: сканер / ЭДО / email",
+    )
 
     # --- Состояние ---
-    status = models.CharField(max_length=20, choices=Status.choices, default=Status.ACTIVE)
-    confidentiality = models.CharField(
-        max_length=20,
-        choices=Confidentiality.choices,
-        default=Confidentiality.INTERNAL,
+    status = models.CharField(
+        max_length=20, choices=Status.choices, default=Status.ACTIVE,
+        help_text="Текущее состояние в жизненном цикле. Пример: Действующий",
     )
-    language = models.CharField(max_length=10, blank=True)
+    confidentiality = models.CharField(
+        max_length=20, choices=Confidentiality.choices,
+        default=Confidentiality.INTERNAL,
+        help_text="Уровень доступа к файлу. Пример: Внутренний",
+    )
+    language = models.CharField(
+        max_length=10, blank=True,
+        help_text="Язык документа по ISO 639-1. Пример: ru / en",
+    )
 
     # --- Версионирование ---
     version = models.PositiveIntegerField(default=1)
@@ -200,15 +233,19 @@ class Document(models.Model):
 
     # --- Хранение ---
     # Дата, после которой документ можно окончательно утилизировать
-    retention_until = models.DateField(null=True, blank=True)
+    retention_until = models.DateField(
+        null=True, blank=True,
+        help_text="Дата, после которой можно утилизировать. Пример: 31.12.2029",
+    )
 
     # --- Связи ---
-    tags = models.ManyToManyField(Tag, blank=True, related_name="documents")
+    tags = models.ManyToManyField(
+        Tag, blank=True, related_name="documents",
+        help_text="Метки для поиска и группировки. Пример: отчётность, 2024, скан",
+    )
     related_documents = models.ManyToManyField(
-        "self",
-        blank=True,
-        symmetrical=False,
-        related_name="related_to",
+        "self", blank=True, symmetrical=False, related_name="related_to",
+        help_text="Другие файлы, связанные с этим. Пример: приложение к акту",
     )
 
     class Meta:

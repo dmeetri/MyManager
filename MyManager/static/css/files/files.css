@@ -111,7 +111,84 @@
 /* ---------- формы ---------- */
 .form-card { display: flex; flex-direction: column; gap: 14px; }
 .form-row { display: flex; flex-direction: column; gap: 4px; }
-.form-row > label { font-size: 13px; color: var(--color-gray); }
+.form-row__label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.form-row__label > label {
+  font-size: 13px;
+  color: var(--color-gray);
+}
+
+/* ---------- подсказка-тултип у поля ---------- */
+.field-help {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1px solid var(--color-border);
+  background: var(--color-background);
+  color: var(--color-gray);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: help;
+  user-select: none;
+  transition: color 0.15s, border-color 0.15s;
+}
+.field-help:hover {
+  color: var(--color-orange);
+  border-color: var(--color-orange);
+}
+.field-help::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 280px;
+  padding: 8px 10px;
+  background: var(--color-main-block);
+  color: var(--color-white);
+  border: 1px solid var(--color-orange);
+  border-radius: 3px;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.4;
+  white-space: normal;
+  text-align: left;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.15s;
+  z-index: 100;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+}
+.field-help::before {
+  content: "";
+  position: absolute;
+  bottom: calc(100% + 2px);
+  left: 50%;
+  transform: translateX(-50%);
+  border: 6px solid transparent;
+  border-top-color: var(--color-orange);
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.15s;
+  z-index: 99;
+}
+.field-help:hover::after,
+.field-help:hover::before {
+  opacity: 1;
+  visibility: visible;
+}
+
 .form-row__input input,
 .form-row__input select,
 .form-row__input textarea {

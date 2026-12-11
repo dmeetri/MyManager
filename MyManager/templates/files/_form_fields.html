@@ -1,8 +1,12 @@
 {% for field in form %}
   <div class="form-row {% if field.errors %}form-row--error{% endif %}">
-    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+    <div class="form-row__label">
+      <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+      {% if field.help_text %}
+        <span class="field-help" data-tooltip="{{ field.help_text }}">?</span>
+      {% endif %}
+    </div>
     <div class="form-row__input">{{ field }}</div>
-    {% if field.help_text %}<div class="help">{{ field.help_text }}</div>{% endif %}
     {% for err in field.errors %}<div class="error">{{ err }}</div>{% endfor %}
   </div>
 {% endfor %}
