@@ -23,6 +23,7 @@
       <div class="aside-user">
         <div class="aside-user__name">{{ user.get_full_name|default:user.username }}</div>
         <div class="aside-user__links">
+          {% if user.is_staff %}<a href="{% url 'metrics:dashboard' %}">Дашборд</a>{% endif %}
           <a href="{% url 'users:profile' %}">Профиль</a>
           <form method="post" action="{% url 'logout' %}" class="aside-logout">
             {% csrf_token %}
@@ -51,7 +52,6 @@
       <div class="aside-section">
         <div class="aside-section-content">
           <h4>Администратор</h4>
-          {% if user.is_staff %}<a href="{% url 'metrics:dashboard' %}">Дашборд</a>{% endif %}
           {% if perms.auth.view_user %}<a href="{% url 'users:user_list' %}">Пользователи</a>{% endif %}
           {% if perms.auth.view_group %}<a href="{% url 'users:group_list' %}">Группы</a>{% endif %}
         </div>

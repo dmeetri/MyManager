@@ -9,25 +9,54 @@
     <h1>Пользователи</h1>
     <a class="button button--primary" href="{% url 'users:user_create' %}">+ Добавить</a>
   </div>
+
+  <form method="get" class="main-block">
+    <div class="users-filters">
+      {{ filter_form.q }}
+      {{ filter_form.group }}
+      {{ filter_form.status }}
+      <button class="button button--primary" type="submit">Фильтровать</button>
+      <a class="button" href="{% url 'users:user_list' %}">Сбросить</a>
+    </div>
+  </form>
+
   <div class="main-block table-wrap">
     <table class="data-table">
       <thead>
-        <tr><th>Логин</th><th>Имя</th><th>Email</th><th>Группы</th><th>Статус</th><th></th></tr>
+        <tr>
+          <th>Логин</th>
+          <th>Имя</th>
+          <th>Email</th>
+          <th>Группы</th>
+          <th>Статус</th>
+          <th></th>
+        </tr>
       </thead>
       <tbody>
         {% for u in users %}
         <tr>
-          <td>{{ u.username }}</td>
+          <td><span class="link-strong">{{ u.username }}</span></td>
           <td>{{ u.get_full_name|default:"—" }}</td>
           <td>{{ u.email|default:"—" }}</td>
           <td>
-            {% for g in u.groups.all %}<span class="tag">{{ g.name }}</span>{% empty %}—{% endfor %}
+            <div class="tag-list">
+              {% for g in u.groups.all %}
+                <span class="tag">{{ g.name }}</span>
+              {% empty %}
+                <span class="muted">—</span>
+              {% endfor %}
+            </div>
           </td>
           <td>
-            {% if not u.is_active %}<span class="badge badge--superseded">заблокирован</span>
-            {% elif u.is_superuser %}<span class="badge badge--conf-secret">superuser</span>
-            {% elif u.is_staff %}<span class="badge badge--conf-confidential">staff</span>
-            {% else %}<span class="badge badge--active">активен</span>{% endif %}
+            {% if not u.is_active %}
+              <span class="badge badge--superseded">заблокирован</span>
+            {% elif u.is_superuser %}
+              <span class="badge badge--conf-secret">superuser</span>
+            {% elif u.is_staff %}
+              <span class="badge badge--conf-confidential">staff</span>
+            {% else %}
+              <span class="badge badge--active">активен</span>
+            {% endif %}
           </td>
           <td class="row-actions">
             <div class="row-actions__inner">
@@ -38,7 +67,9 @@
             </div>
           </td>
         </tr>
-        {% empty %}<tr><td colspan="6" class="empty">Нет пользователей.</td></tr>{% endfor %}
+        {% empty %}
+          <tr><td colspan="6" class="empty">Пользователей не найдено.</td></tr>
+        {% endfor %}
       </tbody>
     </table>
     {% include 'files/_pagination.html' %}

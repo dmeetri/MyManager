@@ -10,6 +10,7 @@
       <h1>{% if object %}Редактирование группы{% else %}Новая группа{% endif %}</h1>
       <a class="button" href="{% url 'users:group_list' %}">← К списку</a>
     </div>
+
     <form method="post" class="main-block form-card">
       {% csrf_token %}
 
@@ -21,14 +22,35 @@
 
       <div class="form-row">
         <div class="perms-header">
-          <label>Права</label>
+          <label>Права доступа</label>
           <div class="perms-actions">
             <button type="button" class="button button--sm" data-perms-all>Выбрать все</button>
             <button type="button" class="button button--sm" data-perms-none>Снять все</button>
+            <button type="button" class="button button--sm" data-perms-expand>Развернуть</button>
+            <button type="button" class="button button--sm" data-perms-collapse>Свернуть</button>
           </div>
         </div>
-        <div class="perms-list">
-          {{ form.permissions }}
+
+        <div class="perms-groups">
+          {% for group in form.permission_groups %}
+            <details class="perm-group" open>
+              <summary>
+                <span class="perm-group__title">{{ group.label }}</span>
+                <span class="perm-group__count">{{ group.count }}</span>
+              </summary>
+              <div class="perm-group__items">
+                {% for perm in group.permissions %}
+                  <label class="perm-item">
+                    <input type="checkbox" name="permissions" value="{{ perm.pk }}"
+                           {% if perm.pk in form.selected_perm_ids %}checked{% endif %}>
+                    <span>{{ perm.action_label }}</span>
+                  </label>
+                {% endfor %}
+              </div>
+            </details>
+          {% empty %}
+            <p class="muted">Права не найдены.</p>
+          {% endfor %}
         </div>
       </div>
 
@@ -41,11 +63,22 @@
 </section>
 
 <script>
-  document.querySelector('[data-perms-all]')?.addEventListener('click', function () {
-    document.querySelectorAll('.perms-list input[type=checkbox]').forEach(c => c.checked = true);
-  });
-  document.querySelector('[data-perms-none]')?.addEventListener('click', function () {
-    document.querySelectorAll('.perms-list input[type=checkbox]').forEach(c => c.checked = false);
-  });
+  (function () {
+    var allBoxes = function () {
+      return document.querySelectorAll('.perms-groups input[type=checkbox]');
+    };
+    document.querySelector('[data-perms-all]')?.addEventListener('click', function () {
+      allBoxes().forEach(function (c) { c.checked = true; });
+    });
+    document.querySelector('[data-perms-none]')?.addEventListener('click', function () {
+      allBoxes().forEach(function (c) { c.checked = false; });
+    });
+    document.querySelector('[data-perms-expand]')?.addEventListener('click', function () {
+      document.querySelectorAll('.perm-group').forEach(function (d) { d.open = true; });
+    });
+    document.querySelector('[data-perms-collapse]')?.addEventListener('click', function () {
+      document.querySelectorAll('.perm-group').forEach(function (d) { d.open = false; });
+    });
+  })();
 </script>
 {% endblock %}

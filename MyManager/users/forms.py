@@ -4,11 +4,39 @@ from django.contrib.auth.models import Group, Permission
 
 User = get_user_model()
 
+PERMISSION_ACTION_LABELS = {
+    "add":    "Добавлять",
+    "change": "Изменять",
+    "delete": "Удалять",
+    "view":   "Просматривать",
+}
 
-class PermissionChoiceField(forms.ModelMultipleChoiceField):
-    def label_from_instance(self, obj):
-        return f"{obj.content_type.app_label} · {obj.content_type.model} — {obj.name}"
+MODEL_LABELS = {
+    ("files", "document"):          "Документы",
+    ("files", "documentcategory"):  "Категории документов",
+    ("files", "tag"):               "Теги",
+    ("files", "tagcategory"):       "Категории тегов",
+    ("files", "department"):        "Отделы",
+    ("auth", "user"):               "Пользователи",
+    ("auth", "group"):              "Группы",
+    ("admin", "logentry"):          "Журнал действий",
+    ("sessions", "session"):        "Сессии",
+}
 
+
+def _model_label(perm):
+    return MODEL_LABELS.get(
+        (perm.content_type.app_label, perm.content_type.model),
+        f"{perm.content_type.app_label}.{perm.content_type.model}",
+    )
+
+
+def _action_label(perm):
+    action = perm.codename.split("_", 1)[0]
+    return PERMISSION_ACTION_LABELS.get(action, action)
+
+
+# ---------------------------------------------------------------- пользователи
 
 class BaseUserForm(forms.ModelForm):
     password1 = forms.CharField(
@@ -47,13 +75,17 @@ class UserCreateForm(BaseUserForm):
         fields = ["username", "first_name", "last_name", "email",
                   "is_active", "is_staff", "groups"]
         labels = {
-            "username": "Логин",
+            "username":   "Логин",
             "first_name": "Имя",
-            "last_name": "Фамилия",
-            "email": "Email",
-            "is_active": "Активен",
-            "is_staff": "Доступ в админку",
-            "groups": "Группы",
+            "last_name":  "Фамилия",
+            "email":      "Email",
+            "is_active":  "Активен",
+            "is_staff":   "Доступ к администраторским страницам",
+            "groups":     "Группы",
+        }
+        help_texts = {
+            "is_staff": "Разрешает открывать дашборд.",
+            "groups":   "Права берутся из групп. Удерживайте Ctrl / ⌘ для выбора нескольких",
         }
 
 
@@ -63,27 +95,87 @@ class UserUpdateForm(BaseUserForm):
         fields = ["username", "first_name", "last_name", "email",
                   "is_active", "is_staff", "groups"]
         labels = UserCreateForm.Meta.labels
+        help_texts = UserCreateForm.Meta.help_texts
 
 
 class SelfUpdateForm(BaseUserForm):
-    """Свой профиль — без прав, групп и is_active."""
     class Meta:
         model = User
         fields = ["first_name", "last_name", "email"]
         labels = {"first_name": "Имя", "last_name": "Фамилия", "email": "Email"}
 
 
-class GroupForm(forms.ModelForm):
-    permissions = PermissionChoiceField(
-        queryset=Permission.objects.select_related("content_type").order_by(
-            "content_type__app_label", "content_type__model", "codename",
-        ),
-        widget=forms.CheckboxSelectMultiple,
-        label="Права",
+class UserFilterForm(forms.Form):
+    q = forms.CharField(
         required=False,
+        widget=forms.TextInput(attrs={
+            "placeholder": "Поиск по логину, имени, email…",
+            "class": "users-filters__input",
+        }),
     )
+    group = forms.ModelChoiceField(
+        queryset=Group.objects.all(),
+        required=False,
+        empty_label="Все группы",
+    )
+    status = forms.ChoiceField(
+        required=False,
+        choices=[
+            ("",          "Все статусы"),
+            ("active",    "Активные"),
+            ("inactive",  "Заблокированные"),
+            ("staff",     "Staff"),
+            ("superuser", "Суперпользователи"),
+        ],
+    )
+
+
+# --------------------------------------------------------------------- группы
+
+class GroupForm(forms.ModelForm):
+    """Группа + права. Права не в Meta.fields, а рендерятся вручную —
+    сгруппированы по моделям, чтобы было читаемо."""
 
     class Meta:
         model = Group
-        fields = ["name", "permissions"]
+        fields = ["name"]
         labels = {"name": "Название группы"}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        if self.data:
+            self.selected_perm_ids = {
+                int(x) for x in self.data.getlist("permissions") if x.isdigit()
+            }
+        elif self.instance and self.instance.pk:
+            self.selected_perm_ids = set(
+                self.instance.permissions.values_list("pk", flat=True)
+            )
+        else:
+            self.selected_perm_ids = set()
+
+        self.permission_groups = self._build_permission_groups()
+
+    def _build_permission_groups(self):
+        perms = Permission.objects.select_related("content_type").order_by(
+            "content_type__app_label", "content_type__model", "codename",
+        )
+        groups = {}
+        for perm in perms:
+            label = _model_label(perm)
+            groups.setdefault(label, []).append({
+                "pk":           perm.pk,
+                "action_label": _action_label(perm),
+            })
+        return [
+            {"label": label, "permissions": items, "count": len(items)}
+            for label, items in sorted(groups.items())
+        ]
+
+    def save(self, commit=True):
+        group = super().save(commit=commit)
+        if commit:
+            perm_ids = [x for x in self.data.getlist("permissions") if x.isdigit()]
+            group.permissions.set(perm_ids)
+        return group

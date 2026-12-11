@@ -8,8 +8,9 @@ from django.views.generic import (
     CreateView, DeleteView, ListView, UpdateView,
 )
 
+from django.db.models import Q
 from .forms import (
-    GroupForm, SelfUpdateForm, UserCreateForm, UserUpdateForm,
+    GroupForm, SelfUpdateForm, UserCreateForm, UserFilterForm, UserUpdateForm,
 )
 
 User = get_user_model()
@@ -49,7 +50,37 @@ class UserListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
     paginate_by = 30
 
     def get_queryset(self):
-        return User.objects.prefetch_related("groups").order_by("username")
+        qs = User.objects.prefetch_related("groups").order_by("username")
+        g = self.request.GET
+
+        if g.get("q"):
+            q = g["q"]
+            qs = qs.filter(
+                Q(username__icontains=q)
+                | Q(first_name__icontains=q)
+                | Q(last_name__icontains=q)
+                | Q(email__icontains=q)
+            )
+
+        if g.get("group"):
+            qs = qs.filter(groups__pk=g["group"])
+
+        status = g.get("status")
+        if status == "active":
+            qs = qs.filter(is_active=True)
+        elif status == "inactive":
+            qs = qs.filter(is_active=False)
+        elif status == "staff":
+            qs = qs.filter(is_staff=True, is_superuser=False)
+        elif status == "superuser":
+            qs = qs.filter(is_superuser=True)
+
+        return qs.distinct()
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["filter_form"] = UserFilterForm(self.request.GET or None)
+        return ctx
 
 
 class UserCreateView(LoginRequiredMixin, PermissionRequiredMixin,
