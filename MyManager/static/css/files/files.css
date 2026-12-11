@@ -370,3 +370,76 @@
 }
 .text-warning { color: #ffb87a; }
 .text-danger  { color: #ff6b6b; }
+
+/* ---------- страница карточки документа ---------- */
+.detail-page {
+  width: 100%;
+  max-width: 1000px;
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.detail-main {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.detail-main > div > h4 { margin-bottom: 6px; }
+.detail-main > div > p  { font-size: 14px; line-height: 1.5; }
+
+/* ---------- файл: компактная строка ---------- */
+.file-info {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.file-info__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: baseline;
+}
+.file-info__name {
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--color-white);
+  word-break: break-all;
+}
+.file-info__hash {
+  font-size: 11px;
+  word-break: break-all;
+}
+.file-info__hash code {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color: var(--color-gray);
+}
+
+/* ---------- шапка блока с действием справа ---------- */
+.block-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.block-header > h4 { margin: 0; }
+
+/* ---------- компактная inline-форма (upload версии) ---------- */
+.inline-form--compact { gap: 6px; }
+.inline-form--compact input[type="file"] {
+  padding: 4px;
+  font-size: 12px;
+  max-width: 240px;
+}
+
+/* ---------- связанные документы ---------- */
+.related-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 14px;
+}

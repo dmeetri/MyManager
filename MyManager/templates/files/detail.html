@@ -8,106 +8,126 @@
 
 {% block content %}
 <section class="section-container">
-  <div class="page-header">
-    <div>
-      <h1>{{ document.title }}</h1>
-      <div class="badges">
-        <span class="badge badge--{{ document.status }}">{{ document.get_status_display }}</span>
-        <span class="badge badge--conf-{{ document.confidentiality }}">{{ document.get_confidentiality_display }}</span>
-        <span class="badge">v{{ document.version }}</span>
+  <div class="detail-page">
+
+    <div class="page-header">
+      <div>
+        <h1>{{ document.title }}</h1>
+        <div class="badges">
+          <span class="badge badge--{{ document.status }}">{{ document.get_status_display }}</span>
+          <span class="badge badge--conf-{{ document.confidentiality }}">{{ document.get_confidentiality_display }}</span>
+          <span class="badge">v{{ document.version }}</span>
+          {% if document.is_retention_expired %}
+            <span class="badge badge--expired">Срок хранения истёк</span>
+          {% elif document.is_retention_expiring %}
+            <span class="badge badge--warning">Осталось {{ document.days_until_retention }} дн.</span>
+          {% endif %}
+        </div>
+      </div>
+      <div class="page-header__actions">
+        <a class="button" href="{% url 'files:document_list' %}">← К списку</a>
+        <a class="button" href="{% url 'files:document_download' document.pk %}">Скачать</a>
+        <a class="button" href="{% url 'files:document_download' document.pk %}?inline=1" target="_blank">Открыть</a>
+        <a class="button" href="{% url 'files:document_update' document.pk %}">Изменить</a>
+        <form method="post" action="{% url 'files:document_delete' document.pk %}" style="display:inline">
+          {% csrf_token %}
+          <button class="button button--danger" type="submit"
+                  onclick="return confirm('Переместить в корзину?')">Удалить</button>
+        </form>
       </div>
     </div>
-    <div class="page-header__actions">
-      <a class="button" href="{% url 'files:document_list' %}">← К списку</a>
-      <a class="button" href="{% url 'files:document_download' document.pk %}">Скачать</a>
-      <a class="button" href="{% url 'files:document_download' document.pk %}?inline=1" target="_blank">Открыть</a>
-      <a class="button" href="{% url 'files:document_update' document.pk %}">Изменить</a>
-      <form method="post" action="{% url 'files:document_delete' document.pk %}" style="display:inline">
-        {% csrf_token %}
-        <button class="button button--danger" type="submit"
-                onclick="return confirm('Переместить в корзину?')">Удалить</button>
-      </form>
+
+    <div class="main-block">
+      <div class="detail-grid">
+        <div class="detail-main">
+          <div>
+            <h4>Описание</h4>
+            <p>{{ document.description|default:"—"|linebreaksbr }}</p>
+          </div>
+
+          {% if document.tags.all %}
+          <div>
+            <h4>Теги</h4>
+            <div class="tag-list">
+              {% for tag in document.tags.all %}
+                <span class="tag">{{ tag.name }}{% if tag.category %} <span class="muted">· {{ tag.category.name }}</span>{% endif %}</span>
+              {% endfor %}
+            </div>
+          </div>
+          {% endif %}
+        </div>
+
+        <dl class="kv">
+          <dt>Номер</dt><dd>{{ document.document_number|default:"—" }}</dd>
+          <dt>Категория</dt><dd>{{ document.category|default:"—" }}</dd>
+          <dt>Отдел</dt><dd>{{ document.department|default:"—" }}</dd>
+          <dt>Дата документа</dt><dd>{{ document.document_date|date:"d.m.Y"|default:"—" }}</dd>
+          <dt>Автор</dt><dd>{{ document.author|default:"—" }}</dd>
+          <dt>Подписал</dt><dd>{{ document.signed_by|default:"—" }}</dd>
+          <dt>Источник</dt><dd>{{ document.source|default:"—" }}</dd>
+          <dt>Язык</dt><dd>{{ document.language|default:"—" }}</dd>
+          <dt>Хранить до</dt><dd>
+            {% if document.retention_until %}
+              <span class="{% if document.is_retention_expired %}text-danger{% elif document.is_retention_expiring %}text-warning{% endif %}">
+                {{ document.retention_until|date:"d.m.Y" }}
+              </span>
+            {% else %}—{% endif %}
+          </dd>
+          <dt>Загрузил</dt><dd>{{ document.uploaded_by|default:"—" }}</dd>
+          <dt>Загружен</dt><dd>{{ document.uploaded_at|date:"d.m.Y H:i" }}</dd>
+          <dt>Обновлён</dt><dd>{{ document.updated_at|date:"d.m.Y H:i" }}</dd>
+        </dl>
+      </div>
     </div>
-  </div>
 
-  <div class="main-block detail-grid">
-    <div>
-      <h4>Описание</h4>
-      <p>{{ document.description|default:"—"|linebreaksbr }}</p>
+    <div class="main-block file-info">
+      <div class="file-info__row">
+        <span class="file-info__name">{{ document.original_filename }}</span>
+        <span class="muted">{{ document.file_size|filesizeformat }} · {{ document.mime_type|default:"—" }}</span>
+      </div>
+      <div class="file-info__hash muted">SHA-256: <code>{{ document.checksum|default:"—" }}</code></div>
     </div>
-    <dl class="kv">
-      <dt>Номер</dt><dd>{{ document.document_number|default:"—" }}</dd>
-      <dt>Категория</dt><dd>{{ document.category|default:"—" }}</dd>
-      <dt>Отдел</dt><dd>{{ document.department|default:"—" }}</dd>
-      <dt>Дата документа</dt><dd>{{ document.document_date|date:"d.m.Y"|default:"—" }}</dd>
-      <dt>Автор</dt><dd>{{ document.author|default:"—" }}</dd>
-      <dt>Подписал</dt><dd>{{ document.signed_by|default:"—" }}</dd>
-      <dt>Источник</dt><dd>{{ document.source|default:"—" }}</dd>
-      <dt>Язык</dt><dd>{{ document.language|default:"—" }}</dd>
-      <dt>Хранить до</dt><dd>{{ document.retention_until|date:"d.m.Y"|default:"—" }}</dd>
-      <dt>Загрузил</dt><dd>{{ document.uploaded_by|default:"—" }}</dd>
-      <dt>Загружен</dt><dd>{{ document.uploaded_at|date:"d.m.Y H:i" }}</dd>
-      <dt>Обновлён</dt><dd>{{ document.updated_at|date:"d.m.Y H:i" }}</dd>
-    </dl>
-  </div>
 
-  <div class="main-block">
-    <h4>Файл</h4>
-    <p class="muted">{{ document.original_filename }} · {{ document.file_size|filesizeformat }} · {{ document.mime_type|default:"—" }}</p>
-    <p class="muted">SHA-256: <code>{{ document.checksum|default:"—" }}</code></p>
-  </div>
-
-  {% if document.tags.all %}
-  <div class="main-block">
-    <h4>Теги</h4>
-    <div class="tag-list">
-      {% for tag in document.tags.all %}
-        <span class="tag">{{ tag.name }}{% if tag.category %} <span class="muted">· {{ tag.category.name }}</span>{% endif %}</span>
-      {% endfor %}
+    <div class="main-block">
+      <div class="block-header">
+        <h4>История версий ({{ versions|length }})</h4>
+        <form method="post" enctype="multipart/form-data"
+              action="{% url 'files:document_new_version' document.pk %}"
+              class="inline-form inline-form--compact">
+          {% csrf_token %}
+          <input type="file" name="file" required>
+          <button class="button button--sm button--primary" type="submit">Загрузить версию</button>
+        </form>
+      </div>
+      <table class="data-table">
+        <thead>
+          <tr><th>Версия</th><th>Файл</th><th>Размер</th><th>Загружен</th><th></th></tr>
+        </thead>
+        <tbody>
+          {% for v in versions reversed %}
+          <tr {% if v.pk == document.pk %}class="row-current"{% endif %}>
+            <td>v{{ v.version }}{% if v.is_latest %} <span class="badge badge--active">актуальна</span>{% endif %}</td>
+            <td>{{ v.original_filename }}</td>
+            <td>{{ v.file_size|filesizeformat }}</td>
+            <td>{{ v.uploaded_at|date:"d.m.Y H:i" }}</td>
+            <td><a class="button button--sm" href="{% url 'files:document_detail' v.pk %}">Открыть</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
     </div>
-  </div>
-  {% endif %}
 
-  <div class="main-block">
-    <h4>Новая версия</h4>
-    <form method="post" enctype="multipart/form-data"
-          action="{% url 'files:document_new_version' document.pk %}"
-          class="inline-form">
-      {% csrf_token %}
-      <input type="file" name="file" required>
-      <button class="button button--primary" type="submit">Загрузить версию</button>
-    </form>
-  </div>
-
-  <div class="main-block">
-    <h4>История версий ({{ versions|length }})</h4>
-    <table class="data-table">
-      <thead>
-        <tr><th>Версия</th><th>Файл</th><th>Размер</th><th>Загружен</th><th></th></tr>
-      </thead>
-      <tbody>
-        {% for v in versions reversed %}
-        <tr {% if v.pk == document.pk %}class="row-current"{% endif %}>
-          <td>v{{ v.version }}{% if v.is_latest %} <span class="badge badge--active">актуальна</span>{% endif %}</td>
-          <td>{{ v.original_filename }}</td>
-          <td>{{ v.file_size|filesizeformat }}</td>
-          <td>{{ v.uploaded_at|date:"d.m.Y H:i" }}</td>
-          <td><a class="button button--sm" href="{% url 'files:document_detail' v.pk %}">Открыть</a></td>
-        </tr>
+    {% if document.related_documents.all %}
+    <div class="main-block">
+      <h4>Связанные документы</h4>
+      <ul class="related-list">
+        {% for d in document.related_documents.all %}
+          <li><a class="link-strong" href="{% url 'files:document_detail' d.pk %}">{{ d.title }}</a></li>
         {% endfor %}
-      </tbody>
-    </table>
-  </div>
+      </ul>
+    </div>
+    {% endif %}
 
-  {% if document.related_documents.all %}
-  <div class="main-block">
-    <h4>Связанные документы</h4>
-    <ul>
-      {% for d in document.related_documents.all %}
-        <li><a class="link-strong" href="{% url 'files:document_detail' d.pk %}">{{ d.title }}</a></li>
-      {% endfor %}
-    </ul>
   </div>
-  {% endif %}
 </section>
 {% endblock %}
