@@ -17,7 +17,6 @@
   </div>
 
   <form method="get" class="files-controls">
-    {# маркер, что колонки уже приходили из формы #}
     <input type="hidden" name="_cols" value="1">
 
     <div class="main-block">
@@ -81,32 +80,35 @@
             {% if "document_date" in selected_columns %}<th>Дата документа</th>{% endif %}
             {% if "uploaded_at" in selected_columns %}<th>Загружен</th>{% endif %}
             {% if "retention_until" in selected_columns %}<th>Хранить до</th>{% endif %}
+            {% if "retention_status" in selected_columns %}<th>Истекает</th>{% endif %}
             <th></th>
           </tr>
         </thead>
         <tbody>
           {% for doc in documents %}
           <tr>
-            <td>
-              <a class="link-strong" href="{% url 'files:document_detail' doc.pk %}">{{ doc.title }}</a>
-              {% if doc.original_filename %}
-                <div class="muted">{{ doc.original_filename }}</div>
-              {% endif %}
-              {% if doc.is_retention_expiring or doc.is_retention_expired %}
-                <div class="row-badges">
-                  {% if doc.is_retention_expiring %}
-                    <span class="badge badge--warning"
-                          title="Срок хранения истекает {{ doc.retention_until|date:'d.m.Y' }}">
-                      ⏳ Осталось {{ doc.days_until_retention }} дн.
-                    </span>
-                  {% elif doc.is_retention_expired %}
-                    <span class="badge badge--expired"
-                          title="Срок хранения истёк {{ doc.retention_until|date:'d.m.Y' }}">
-                      ⛔ Срок хранения истёк
-                    </span>
-                  {% endif %}
-                </div>
-              {% endif %}
+            <td class="cell-title">
+              <a href="{% url 'files:document_detail' doc.pk %}" class="cell-title__link">
+                <span class="link-strong">{{ doc.title }}</span>
+                {% if doc.original_filename %}
+                  <div class="muted">{{ doc.original_filename }}</div>
+                {% endif %}
+                {% if doc.is_retention_expiring or doc.is_retention_expired %}
+                  <div class="row-badges">
+                    {% if doc.is_retention_expiring %}
+                      <span class="badge badge--warning"
+                            title="Срок хранения истекает {{ doc.retention_until|date:'d.m.Y' }}">
+                        ⏳ Осталось {{ doc.days_until_retention }} дн.
+                      </span>
+                    {% elif doc.is_retention_expired %}
+                      <span class="badge badge--expired"
+                            title="Срок хранения истёк {{ doc.retention_until|date:'d.m.Y' }}">
+                        ⛔ Срок хранения истёк
+                      </span>
+                    {% endif %}
+                  </div>
+                {% endif %}
+              </a>
             </td>
             {% if "document_number" in selected_columns %}<td>{{ doc.document_number|default:"—" }}</td>{% endif %}
             {% if "category" in selected_columns %}<td>{{ doc.category|default:"—" }}</td>{% endif %}
@@ -125,18 +127,25 @@
             {% if "version" in selected_columns %}<td>v{{ doc.version }}</td>{% endif %}
             {% if "document_date" in selected_columns %}<td>{{ doc.document_date|date:"d.m.Y"|default:"—" }}</td>{% endif %}
             {% if "uploaded_at" in selected_columns %}<td>{{ doc.uploaded_at|date:"d.m.Y H:i" }}</td>{% endif %}
-            {% if "retention_until" in selected_columns %}
-            <td>
+            {% if "retention_until" in selected_columns %}<td>
               {% if doc.retention_until %}
                 <span class="{% if doc.is_retention_expired %}text-danger{% elif doc.is_retention_expiring %}text-warning{% endif %}">
                   {{ doc.retention_until|date:"d.m.Y" }}
                 </span>
               {% else %}—{% endif %}
-            </td>
-            {% endif %}
+            </td>{% endif %}
+            {% if "retention_status" in selected_columns %}<td>
+              {% if doc.is_retention_expired %}
+                <span class="text-danger">Срок хранения истёк</span>
+              {% elif doc.is_retention_expiring %}
+                <span class="text-danger">Документ истекает через {{ doc.days_until_retention }} дн.</span>
+              {% endif %}
+            </td>{% endif %}
             <td class="row-actions">
-              <a class="button button--sm" href="{% url 'files:document_download' doc.pk %}">Скачать</a>
-              <a class="button button--sm" href="{% url 'files:document_update' doc.pk %}">Изменить</a>
+              <div class="row-actions__inner">
+                <a class="button button--sm" href="{% url 'files:document_download' doc.pk %}">Скачать</a>
+                <a class="button button--sm" href="{% url 'files:document_update' doc.pk %}">Изменить</a>
+              </div>
             </td>
           </tr>
           {% endfor %}
@@ -155,12 +164,10 @@
     if (!details) return;
     var KEY = 'files:columns-panel-open';
 
-    // восстановить состояние прошлого визита
     var saved = localStorage.getItem(KEY);
     if (saved === '0') details.open = false;
     if (saved === '1') details.open = true;
 
-    // сохранять при каждом переключении
     details.addEventListener('toggle', function () {
       localStorage.setItem(KEY, details.open ? '1' : '0');
     });

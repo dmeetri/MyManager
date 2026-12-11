@@ -35,8 +35,9 @@ TOGGLEABLE_COLUMNS = [
     ("document_date",     "Дата документа"),
     ("uploaded_at",       "Дата загрузки"),
     ("retention_until",   "Хранить до"),
+    ("retention_status",  "Истекает"),
 ]
-DEFAULT_COLUMNS   = ["category", "department", "status", "file_size", "uploaded_at"]
+DEFAULT_COLUMNS   = ["category", "department", "status", "file_size", "uploaded_at", "retention_status"]
 VALID_COLUMN_KEYS = {k for k, _ in TOGGLEABLE_COLUMNS}
 
 def _build_version_chain(doc: Document):

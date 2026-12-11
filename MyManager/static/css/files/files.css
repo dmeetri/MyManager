@@ -78,14 +78,36 @@
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
-.data-table tbody tr:hover { background-color: rgba(255, 255, 255, 0.02); }
-.data-table tbody tr.row-current { background-color: rgba(232, 103, 28, 0.08); }
-.row-actions {
-  display: flex;
+
+/* зебра: каждая чётная строка чуть светлее */
+.data-table tbody tr:nth-child(even) {
+  background-color: rgba(255, 255, 255, 0.025);
+}
+.data-table tbody tr:hover {
+  background-color: rgba(255, 255, 255, 0.06);
+}
+.data-table tbody tr.row-current {
+  background-color: rgba(232, 103, 28, 0.08);
+}
+
+/* ---------- ячейка названия: кликается целиком ---------- */
+.data-table td.cell-title {
+  padding: 0;
+}
+.cell-title__link {
+  display: block;
+  padding: 10px;
+  color: inherit;
+  transition: color 0.15s;
+}
+.cell-title__link:hover .link-strong { color: var(--color-orange); }
+
+/* ---------- колонка действий ---------- */
+.row-actions { text-align: right; white-space: nowrap; }
+.row-actions__inner {
+  display: inline-flex;
   gap: 6px;
-  justify-content: flex-end;
-  align-items: center;
-  white-space: nowrap;
+  vertical-align: middle;
 }
 
 /* ---------- бейджи ---------- */
@@ -392,7 +414,7 @@
   word-break: break-word;
 }
 
-/* ---------- сворачиваемые блоки (теги и т.п.) ---------- */
+/* ---------- сворачиваемые блоки ---------- */
 .collapsible > summary {
   cursor: pointer;
   color: var(--color-gray);
@@ -453,7 +475,7 @@
 }
 .block-header > h4 { margin: 0; }
 
-/* ---------- компактная inline-форма (upload версии) ---------- */
+/* ---------- компактная inline-форма ---------- */
 .inline-form--compact { gap: 6px; }
 .inline-form--compact input[type="file"] {
   padding: 4px;
