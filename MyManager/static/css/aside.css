@@ -1,10 +1,11 @@
 aside {
   width: 230px;
+  flex-shrink: 0;            /* не сжимается при длинном контенте справа */
   height: 100vh;
   background-color: var(--color-main-block);
   border-right: 1px solid var(--color-border);
+  overflow-y: auto;          /* своя прокрутка, если контент не влезает */
 }
-
 .aside-header {
   display: flex;
   justify-content: space-between;

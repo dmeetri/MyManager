@@ -265,8 +265,12 @@
   background-color: rgba(232, 103, 28, 0.2);
 }
 
-/* ---------- узкая форма (для create / update) ---------- */
-.form-card--narrow {
-  max-width: 800px;
+/* ---------- центрированная страница формы (create / update) ---------- */
+.form-page {
   width: 100%;
+  max-width: 800px;
+  margin-inline: auto;          /* центрируем по горизонтали */
+  display: flex;
+  flex-direction: column;
+  gap: 20px;                    /* тот же gap, что у .section-container */
 }
