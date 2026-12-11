@@ -1,0 +1,164 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'css/metrics/metrics.css' %}">
+{% endblock %}
+{% block title %}Дашборд{% endblock %}
+
+{% block content %}
+<section class="section-container">
+  <div class="page-header">
+    <h1>Дашборд</h1>
+    <div class="dashboard-status" id="dashboard-status">
+      <span class="dot"></span> Подключение…
+    </div>
+  </div>
+
+  <div class="metrics-grid">
+
+    <div class="metric-card">
+      <div class="metric-card__label">Пользователи</div>
+      <div class="metric-card__value" id="m-users-total">—</div>
+      <div class="metric-card__hint" id="m-users-active">—</div>
+    </div>
+
+    <div class="metric-card">
+      <div class="metric-card__label">Документы</div>
+      <div class="metric-card__value" id="m-documents">—</div>
+      <div class="metric-card__hint">в базе</div>
+    </div>
+
+    <div class="metric-card">
+      <div class="metric-card__label">Аптайм</div>
+      <div class="metric-card__value" id="m-uptime">—</div>
+      <div class="metric-card__hint" id="m-platform">—</div>
+    </div>
+
+    <div class="metric-card">
+      <div class="metric-card__label">Процесс Django</div>
+      <div class="metric-card__value" id="m-proc-rss">—</div>
+      <div class="metric-card__hint" id="m-proc-cpu">—</div>
+    </div>
+
+    <div class="metric-card metric-card--wide">
+      <div class="metric-card__label">Диск</div>
+      <div class="metric-card__value" id="m-disk">—</div>
+      <div class="metric-bar"><span id="m-disk-bar"></span></div>
+      <div class="metric-card__hint" id="m-disk-hint">—</div>
+    </div>
+
+    <div class="metric-card metric-card--wide">
+      <div class="metric-card__label">Память</div>
+      <div class="metric-card__value" id="m-mem">—</div>
+      <div class="metric-bar"><span id="m-mem-bar"></span></div>
+      <div class="metric-card__hint" id="m-mem-hint">—</div>
+    </div>
+
+    <div class="metric-card metric-card--wide">
+      <div class="metric-card__label">CPU</div>
+      <div class="metric-card__value" id="m-cpu">—</div>
+      <div class="metric-bar"><span id="m-cpu-bar"></span></div>
+      <div class="metric-card__hint" id="m-cpu-hint">—</div>
+    </div>
+
+    <div class="metric-card">
+      <div class="metric-card__label">Отделы</div>
+      <div class="metric-card__value" id="m-departments">—</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-card__label">Категории</div>
+      <div class="metric-card__value" id="m-categories">—</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-card__label">Теги</div>
+      <div class="metric-card__value" id="m-tags">—</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-card__label">Категории тегов</div>
+      <div class="metric-card__value" id="m-tagcats">—</div>
+    </div>
+
+  </div>
+</section>
+
+<script>
+(function () {
+  var statusEl = document.getElementById('dashboard-status');
+  var source = null;
+
+  function fmtBytes(bytes) {
+    if (bytes == null) return '—';
+    var units = ['Б', 'КБ', 'МБ', 'ГБ', 'ТБ'];
+    var i = 0;
+    var n = bytes;
+    while (n >= 1024 && i < units.length - 1) { n /= 1024; i++; }
+    return n.toFixed(1) + ' ' + units[i];
+  }
+
+  function setText(id, value) {
+    var el = document.getElementById(id);
+    if (el) el.textContent = value;
+  }
+
+  function setBar(id, percent) {
+    var el = document.getElementById(id);
+    if (el) el.style.width = Math.min(100, Math.max(0, percent)) + '%';
+  }
+
+  function render(data) {
+    setText('m-users-total', data.users.total);
+    setText('m-users-active', 'активных: ' + data.users.active + ' · staff: ' + data.users.staff);
+    setText('m-documents', data.db.documents);
+    setText('m-uptime', data.uptime.human);
+    setText('m-platform', data.platform.system + ' ' + data.platform.release);
+    setText('m-proc-rss', fmtBytes(data.process.rss));
+    setText('m-proc-cpu', 'потоков: ' + data.process.threads);
+
+    setText('m-disk', fmtBytes(data.disk.used) + ' / ' + fmtBytes(data.disk.total));
+    setBar('m-disk-bar', data.disk.percent);
+    setText('m-disk-hint', 'свободно ' + fmtBytes(data.disk.free) + ' (' + (100 - data.disk.percent).toFixed(1) + '%)');
+
+    setText('m-mem', fmtBytes(data.memory.used) + ' / ' + fmtBytes(data.memory.total));
+    setBar('m-mem-bar', data.memory.percent);
+    setText('m-mem-hint', 'доступно ' + fmtBytes(data.memory.available));
+
+    setText('m-cpu', data.cpu.percent.toFixed(1) + '%');
+    setBar('m-cpu-bar', data.cpu.percent);
+    setText('m-cpu-hint', 'ядер: ' + data.cpu.cores + ' (физ. ' + (data.cpu.physical || '—') + ')');
+
+    setText('m-departments', data.db.departments);
+    setText('m-categories', data.db.categories);
+    setText('m-tags', data.db.tags);
+    setText('m-tagcats', data.db.tag_categories);
+  }
+
+  function connect() {
+    if (source) source.close();
+    source = new EventSource("{% url 'metrics:stream' %}");
+
+    source.onopen = function () {
+      statusEl.innerHTML = '<span class="dot dot--on"></span> В реальном времени';
+    };
+    source.onerror = function () {
+      statusEl.innerHTML = '<span class="dot dot--off"></span> Переподключение…';
+      // EventSource сам переподключится; просто меняем индикатор.
+    };
+    source.onmessage = function (e) {
+      try {
+        render(JSON.parse(e.data));
+      } catch (err) {
+        console.warn('Bad metrics payload', err);
+      }
+    };
+  }
+
+  // При уходе со страницы закрываем поток — сервер перестаёт слать данные.
+  window.addEventListener('beforeunload', function () {
+    if (source) source.close();
+  });
+
+  connect();
+})();
+</script>
+{% endblock %}
