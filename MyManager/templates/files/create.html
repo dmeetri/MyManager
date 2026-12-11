@@ -13,7 +13,7 @@
     <a class="button" href="{% url 'files:document_list' %}">← К списку</a>
   </div>
 
-  <form method="post" enctype="multipart/form-data" class="main-block form-card">
+  <form method="post" enctype="multipart/form-data" class="main-block form-card form-card--narrow">
     {% csrf_token %}
     {% include 'files/_form_fields.html' %}
     <div class="form-actions">

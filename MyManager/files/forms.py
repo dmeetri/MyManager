@@ -45,6 +45,30 @@ class DocumentForm(forms.ModelForm):
             "retention_until",
             "tags", "related_documents",
         ]
+        labels = {
+            "title": "Название",
+            "description": "Описание",
+            "document_number": "Номер документа",
+            "category": "Категория",
+            "document_date": "Дата документа",
+            "file": "Файл",
+            "author": "Автор",
+            "signed_by": "Подписал",
+            "department": "Отдел",
+            "source": "Источник",
+            "status": "Статус",
+            "confidentiality": "Конфиденциальность",
+            "language": "Язык",
+            "retention_until": "Хранить до",
+            "tags": "Теги",
+            "related_documents": "Связанные документы",
+        }
+        help_texts = {
+            "document_date": "Необязательно",
+            "retention_until": "Дата, после которой документ можно утилизировать",
+            "tags": "Удерживайте Ctrl / ⌘ для выбора нескольких",
+            "related_documents": "Удерживайте Ctrl / ⌘ для выбора нескольких",
+        }
         widgets = {
             "description": forms.Textarea(attrs={"rows": 4}),
             "document_date": forms.DateInput(attrs={"type": "date"}),
@@ -55,7 +79,6 @@ class DocumentForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        # при редактировании файл менять необязательно
         if self.instance and self.instance.pk:
             self.fields["file"].required = False
             self.fields["file"].help_text = "Оставьте пустым, чтобы не менять файл."
@@ -65,21 +88,33 @@ class DocumentCategoryForm(forms.ModelForm):
     class Meta:
         model = DocumentCategory
         fields = ["name", "description", "parent"]
+        labels = {
+            "name": "Название",
+            "description": "Описание",
+            "parent": "Родительская категория",
+        }
 
 
 class TagCategoryForm(forms.ModelForm):
     class Meta:
         model = TagCategory
         fields = ["name"]
+        labels = {"name": "Название"}
 
 
 class TagForm(forms.ModelForm):
     class Meta:
         model = Tag
         fields = ["name", "category"]
+        labels = {"name": "Название", "category": "Категория"}
 
 
 class DepartmentForm(forms.ModelForm):
     class Meta:
         model = Department
         fields = ["name", "code", "parent"]
+        labels = {
+            "name": "Название",
+            "code": "Код",
+            "parent": "Родительский отдел",
+        }

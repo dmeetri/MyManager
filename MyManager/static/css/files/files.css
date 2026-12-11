@@ -264,3 +264,9 @@
 .col-checkbox:has(input[type="checkbox"]:checked):hover {
   background-color: rgba(232, 103, 28, 0.2);
 }
+
+/* ---------- узкая форма (для create / update) ---------- */
+.form-card--narrow {
+  max-width: 800px;
+  width: 100%;
+}
