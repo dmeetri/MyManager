@@ -7,25 +7,50 @@
 <section class="section-container">
   <div class="page-header">
     <h1>Корзина</h1>
-    <a class="button" href="{% url 'files:document_list' %}">← К списку</a>
+    <div class="page-header__actions">
+      <a class="button" href="{% url 'files:document_list' %}">← К списку</a>
+      {% if documents %}
+      <button type="button" class="button button--danger"
+              data-confirm-delete
+              data-action="{% url 'files:document_empty_trash' %}"
+              data-title="Очистить корзину?"
+              data-message="Все файлы из корзины будут удалены с диска безвозвратно. Восстановить их будет невозможно.">Очистить корзину</button>
+      {% endif %}
+    </div>
   </div>
 
-  <div class="main-block">
+  <div class="main-block table-wrap">
     {% if documents %}
     <table class="data-table">
-      <thead><tr><th>Название</th><th>Удалил</th><th>Когда</th><th>Причина</th><th></th></tr></thead>
+      <thead>
+        <tr><th>Название</th><th>Удалил</th><th>Когда</th><th>Причина</th><th></th></tr>
+      </thead>
       <tbody>
         {% for doc in documents %}
         <tr>
-          <td>{{ doc.title }}</td>
+          <td class="cell-title">
+            <a href="{% url 'files:document_detail' doc.pk %}" class="cell-title__link">
+              <span class="link-strong">{{ doc.title }}</span>
+              {% if doc.original_filename %}
+                <div class="muted">{{ doc.original_filename }}</div>
+              {% endif %}
+            </a>
+          </td>
           <td>{{ doc.deleted_by|default:"—" }}</td>
-          <td>{{ doc.deleted_at|date:"d.m.Y H:i" }}</td>
+          <td>{{ doc.deleted_at|date:"d.m.Y H:i"|default:"—" }}</td>
           <td>{{ doc.deletion_reason|default:"—" }}</td>
           <td class="row-actions">
-            <form method="post" action="{% url 'files:document_restore' doc.pk %}">
-              {% csrf_token %}
-              <button class="button button--sm" type="submit">Восстановить</button>
-            </form>
+            <div class="row-actions__inner">
+              <form method="post" action="{% url 'files:document_restore' doc.pk %}">
+                {% csrf_token %}
+                <button class="button button--sm" type="submit">Восстановить</button>
+              </form>
+              <button type="button" class="button button--sm button--danger"
+                      data-confirm-delete
+                      data-action="{% url 'files:document_hard_delete' doc.pk %}"
+                      data-title="Удалить навсегда?"
+                      data-message="Файл «{{ doc.title }}» будет удалён с диска безвозвратно.">Удалить навсегда</button>
+            </div>
           </td>
         </tr>
         {% endfor %}

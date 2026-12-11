@@ -4,6 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="csrf-token" content="{{ csrf_token }}">
   <link rel="stylesheet" href="{% static 'css/reset.css' %}">
   <link rel="stylesheet" href="{% static 'css/styles.css' %}">
   <link rel="stylesheet" href="{% static 'css/aside.css' %}">
@@ -50,6 +51,119 @@
       {% block content %}103 BTRZ{% endblock %}
     </div>
   </div>
+
+  <!-- Универсальное окно подтверждения -->
+  <div class="modal" id="confirm-modal" hidden>
+    <div class="modal__overlay" data-modal-cancel></div>
+    <div class="modal__dialog">
+      <h3 class="modal__title" data-modal-title>Подтвердите действие</h3>
+      <p class="modal__message" data-modal-message></p>
+      <div class="modal__reason-wrap" hidden>
+        <label class="modal__label">
+          Причина удаления
+          <textarea class="modal__reason" rows="3" placeholder="Например: устаревшая версия"></textarea>
+        </label>
+      </div>
+      <div class="modal__actions">
+        <button type="button" class="button" data-modal-cancel>Отмена</button>
+        <button type="button" class="button button--danger" data-modal-confirm>Удалить</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (function () {
+    var modal = document.getElementById('confirm-modal');
+    if (!modal) return;
+
+    var titleEl  = modal.querySelector('[data-modal-title]');
+    var msgEl    = modal.querySelector('[data-modal-message]');
+    var reasonWrap = modal.querySelector('.modal__reason-wrap');
+    var reasonEl = modal.querySelector('.modal__reason');
+    var confirmBtn = modal.querySelector('[data-modal-confirm]');
+
+    var pending = null;
+
+    function openModal(cfg) {
+      pending = cfg;
+      titleEl.textContent = cfg.title || 'Подтвердите действие';
+      msgEl.textContent = cfg.message || '';
+      reasonWrap.hidden = !cfg.needReason;
+      reasonEl.value = '';
+      modal.hidden = false;
+      setTimeout(function () {
+        (cfg.needReason ? reasonEl : confirmBtn).focus();
+      }, 50);
+    }
+    function closeModal() {
+      modal.hidden = true;
+      pending = null;
+    }
+
+    modal.querySelectorAll('[data-modal-cancel]').forEach(function (el) {
+      el.addEventListener('click', closeModal);
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !modal.hidden) closeModal();
+    });
+
+    confirmBtn.addEventListener('click', function () {
+      if (!pending || !pending.action) return;
+
+      var form = document.createElement('form');
+      form.method = 'POST';
+      form.action = pending.action;
+      form.style.display = 'none';
+
+      var csrfToken = document.querySelector('meta[name="csrf-token"]');
+      if (csrfToken) {
+        var c = document.createElement('input');
+        c.type = 'hidden'; c.name = 'csrfmiddlewaretoken'; c.value = csrfToken.content;
+        form.appendChild(c);
+      }
+      if (pending.needReason) {
+        var r = document.createElement('input');
+        r.type = 'hidden'; r.name = 'reason'; r.value = reasonEl.value.trim();
+        form.appendChild(r);
+      }
+      if (pending.extra) {
+        Object.keys(pending.extra).forEach(function (k) {
+          var inp = document.createElement('input');
+          inp.type = 'hidden'; inp.name = k; inp.value = pending.extra[k];
+          form.appendChild(inp);
+        });
+      }
+      document.body.appendChild(form);
+      form.submit();
+    });
+
+    // Триггеры: любые элементы с data-confirm-delete
+    document.addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-confirm-delete]');
+      if (!btn) return;
+      e.preventDefault();
+
+      var extra = {};
+      if (btn.dataset.bulk === '1') {
+        var checked = Array.from(document.querySelectorAll('input[name="selected"]:checked'))
+          .map(function (c) { return c.value; });
+        if (!checked.length) {
+          alert('Ничего не выбрано.');
+          return;
+        }
+        extra.ids = checked.join(',');
+      }
+
+      openModal({
+        action: btn.dataset.action || '',
+        title: btn.dataset.title || 'Подтвердите действие',
+        message: btn.dataset.message || '',
+        needReason: btn.dataset.needReason === '1',
+        extra: extra,
+      });
+    });
+  })();
+  </script>
 
   <script>
   (function () {

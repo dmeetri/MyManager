@@ -9,10 +9,13 @@ urlpatterns = [
     path("", views.DocumentListView.as_view(), name="document_list"),
     path("documents/new/", views.DocumentCreateView.as_view(), name="document_create"),
     path("documents/trash/", views.DocumentTrashView.as_view(), name="document_trash"),
+    path("documents/bulk-delete/", views.DocumentBulkDeleteView.as_view(), name="document_bulk_delete"),
+    path("documents/trash/empty/", views.DocumentEmptyTrashView.as_view(), name="document_empty_trash"),
 
     path("documents/<int:pk>/", views.DocumentDetailView.as_view(), name="document_detail"),
     path("documents/<int:pk>/edit/", views.DocumentUpdateView.as_view(), name="document_update"),
     path("documents/<int:pk>/delete/", views.DocumentDeleteView.as_view(), name="document_delete"),
+    path("documents/<int:pk>/hard-delete/", views.DocumentHardDeleteView.as_view(), name="document_hard_delete"),
     path("documents/<int:pk>/restore/", views.DocumentRestoreView.as_view(), name="document_restore"),
     path("documents/<int:pk>/download/", views.DocumentDownloadView.as_view(), name="document_download"),
     path("documents/<int:pk>/versions/", views.DocumentVersionsView.as_view(), name="document_versions"),

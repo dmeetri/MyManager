@@ -382,3 +382,68 @@ class DepartmentDeleteView(DeleteView):
     model = Department
     template_name = "files/confirm_delete.html"
     success_url = reverse_lazy("files:department_list")
+
+
+# --------------------------------------------------- УДАЛЕНИЕ
+
+class DocumentBulkDeleteView(View):
+    """Массовое мягкое удаление (POST: ids — comma-separated, reason — текст)."""
+
+    def post(self, request):
+        ids_raw = request.POST.get("ids", "")
+        reason = request.POST.get("reason", "").strip()[:500]
+        ids = [x for x in ids_raw.split(",") if x.strip().isdigit()]
+        if not ids:
+            messages.error(request, "Не выбрано ни одного документа.")
+            return redirect("files:document_list")
+
+        qs = Document.objects.filter(pk__in=ids, is_deleted=False)
+        now = timezone.now()
+        count = 0
+        for doc in qs:
+            doc.is_deleted = True
+            doc.deleted_at = now
+            doc.deletion_reason = reason
+            if request.user.is_authenticated:
+                doc.deleted_by = request.user
+            doc.save(update_fields=[
+                "is_deleted", "deleted_at", "deleted_by", "deletion_reason",
+            ])
+            count += 1
+
+        messages.success(request, f"Перемещено в корзину: {count}.")
+        return redirect("files:document_list")
+
+
+class DocumentHardDeleteView(View):
+    """Окончательное удаление одного документа из корзины + удаление файла с диска."""
+
+    def post(self, request, pk):
+        doc = get_object_or_404(Document, pk=pk, is_deleted=True)
+        title = doc.title
+        if doc.file:
+            try:
+                doc.file.delete(save=False)
+            except Exception:
+                pass
+        doc.delete()
+        messages.success(request, f"Документ «{title}» удалён навсегда.")
+        return redirect("files:document_trash")
+
+
+class DocumentEmptyTrashView(View):
+    """Очистить всю корзину — окончательно, с удалением файлов с диска."""
+
+    def post(self, request):
+        qs = Document.objects.filter(is_deleted=True)
+        count = 0
+        for doc in qs:
+            if doc.file:
+                try:
+                    doc.file.delete(save=False)
+                except Exception:
+                    pass
+            doc.delete()
+            count += 1
+        messages.success(request, f"Корзина очищена. Удалено файлов: {count}.")
+        return redirect("files:document_trash")

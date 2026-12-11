@@ -34,8 +34,12 @@
         <a class="button" href="{% url 'files:document_update' document.pk %}">Изменить</a>
         <form method="post" action="{% url 'files:document_delete' document.pk %}" style="display:inline">
           {% csrf_token %}
-          <button class="button button--danger" type="submit"
-                  onclick="return confirm('Переместить в корзину?')">Удалить</button>
+          <button type="button" class="button button--danger"
+                data-confirm-delete
+                data-action="{% url 'files:document_delete' document.pk %}"
+                data-title="Переместить в корзину?"
+                data-message="Документ «{{ document.title }}» будет перемещён в корзину."
+                data-need-reason="1">Удалить</button>
         </form>
       </div>
     </div>

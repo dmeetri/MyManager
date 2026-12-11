@@ -12,6 +12,13 @@
     <h1>Список файлов</h1>
     <div class="page-header__actions">
       <a class="button button--primary" href="{% url 'files:document_create' %}">+ Загрузить файл</a>
+      <button type="button" class="button button--danger"
+              data-confirm-delete
+              data-action="{% url 'files:document_bulk_delete' %}"
+              data-title="Удалить выбранные?"
+              data-message="Выбранные документы будут перемещены в корзину."
+              data-need-reason="1"
+              data-bulk="1">Удалить выбранные</button>
       <a class="button" href="{% url 'files:document_trash' %}">Корзина</a>
     </div>
   </div>
@@ -65,6 +72,7 @@
       <table class="data-table">
         <thead>
           <tr>
+            <th class="cell-check"><input type="checkbox" id="check-all" title="Выбрать все"></th>
             <th>Название</th>
             {% if "document_number" in selected_columns %}<th>Номер</th>{% endif %}
             {% if "category" in selected_columns %}<th>Категория</th>{% endif %}
@@ -87,6 +95,7 @@
         <tbody>
           {% for doc in documents %}
           <tr>
+            <td class="cell-check"><input type="checkbox" name="selected" value="{{ doc.pk }}"></td>
             <td class="cell-title">
               <a href="{% url 'files:document_detail' doc.pk %}" class="cell-title__link">
                 <span class="link-strong">{{ doc.title }}</span>
@@ -145,6 +154,12 @@
               <div class="row-actions__inner">
                 <a class="button button--sm" href="{% url 'files:document_download' doc.pk %}">Скачать</a>
                 <a class="button button--sm" href="{% url 'files:document_update' doc.pk %}">Изменить</a>
+                <button type="button" class="button button--sm button--danger"
+                        data-confirm-delete
+                        data-action="{% url 'files:document_delete' doc.pk %}"
+                        data-title="Переместить в корзину?"
+                        data-message="Документ «{{ doc.title }}» будет перемещён в корзину."
+                        data-need-reason="1">Удалить</button>
               </div>
             </td>
           </tr>
@@ -160,17 +175,27 @@
 
 <script>
   (function () {
+    // Состояние панели колонок
     var details = document.getElementById('columns-panel');
-    if (!details) return;
-    var KEY = 'files:columns-panel-open';
+    if (details) {
+      var KEY = 'files:columns-panel-open';
+      var saved = localStorage.getItem(KEY);
+      if (saved === '0') details.open = false;
+      if (saved === '1') details.open = true;
+      details.addEventListener('toggle', function () {
+        localStorage.setItem(KEY, details.open ? '1' : '0');
+      });
+    }
 
-    var saved = localStorage.getItem(KEY);
-    if (saved === '0') details.open = false;
-    if (saved === '1') details.open = true;
-
-    details.addEventListener('toggle', function () {
-      localStorage.setItem(KEY, details.open ? '1' : '0');
-    });
+    // Чекбокс «выбрать все»
+    var checkAll = document.getElementById('check-all');
+    if (checkAll) {
+      checkAll.addEventListener('change', function () {
+        document.querySelectorAll('input[name="selected"]').forEach(function (c) {
+          c.checked = checkAll.checked;
+        });
+      });
+    }
   })();
 </script>
 {% endblock %}
