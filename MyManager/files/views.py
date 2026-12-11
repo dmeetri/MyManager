@@ -1,10 +1,10 @@
 import os
 from datetime import timedelta
 
-from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.utils import timezone
 from django.db.models import Q
 from django.contrib import messages
+from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse, reverse_lazy
@@ -41,8 +41,8 @@ TOGGLEABLE_COLUMNS = [
 DEFAULT_COLUMNS   = ["category", "department", "status", "file_size", "uploaded_at", "retention_status"]
 VALID_COLUMN_KEYS = {k for k, _ in TOGGLEABLE_COLUMNS}
 
+
 def _build_version_chain(doc: Document):
-    """Все версии документа от первой к последней."""
     root = doc
     while root.previous_version_id:
         root = root.previous_version
@@ -60,6 +60,7 @@ class DocumentListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
     template_name = "files/list.html"
     context_object_name = "documents"
     paginate_by = 25
+    permission_required = "files.view_document"
 
     def get_queryset(self):
         qs = (
@@ -100,23 +101,16 @@ class DocumentListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
                     retention_until__gte=today,
                     retention_until__lte=today + timedelta(days=days),
                 )
-
         return qs.distinct()
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         ctx["form"] = DocumentFilterForm(self.request.GET or None)
         ctx["all_columns"] = TOGGLEABLE_COLUMNS
-
-        # Логика выбора колонок:
-        #  - первый заход без параметров → дефолт
-        #  - форма была отправлена (есть _cols=1 или cols=...) → берём что пришло
-        #    (если чекбоксы все сняли — selected пуст, покажем только «Название» и «Действия»)
         if "_cols" in self.request.GET or "cols" in self.request.GET:
             selected = set(self.request.GET.getlist("cols"))
         else:
             selected = set(DEFAULT_COLUMNS)
-
         ctx["selected_columns"] = selected & VALID_COLUMN_KEYS
         return ctx
 
@@ -125,6 +119,7 @@ class DocumentDetailView(LoginRequiredMixin, PermissionRequiredMixin, DetailView
     model = Document
     template_name = "files/detail.html"
     context_object_name = "document"
+    permission_required = "files.view_document"
 
     def get_queryset(self):
         return Document.objects.select_related(
@@ -142,6 +137,7 @@ class DocumentCreateView(LoginRequiredMixin, PermissionRequiredMixin, CreateView
     model = Document
     form_class = DocumentForm
     template_name = "files/create.html"
+    permission_required = "files.add_document"
 
     def form_valid(self, form):
         if self.request.user.is_authenticated:
@@ -157,6 +153,7 @@ class DocumentUpdateView(LoginRequiredMixin, PermissionRequiredMixin, UpdateView
     model = Document
     form_class = DocumentForm
     template_name = "files/update.html"
+    permission_required = "files.change_document"
 
     def form_valid(self, form):
         if self.request.user.is_authenticated:
@@ -169,7 +166,8 @@ class DocumentUpdateView(LoginRequiredMixin, PermissionRequiredMixin, UpdateView
 
 
 class DocumentDeleteView(LoginRequiredMixin, PermissionRequiredMixin, View):
-    """Мягкое удаление (POST)."""
+    permission_required = "files.delete_document"
+
     def post(self, request, pk):
         doc = get_object_or_404(Document, pk=pk)
         doc.is_deleted = True
@@ -182,6 +180,8 @@ class DocumentDeleteView(LoginRequiredMixin, PermissionRequiredMixin, View):
 
 
 class DocumentRestoreView(LoginRequiredMixin, PermissionRequiredMixin, View):
+    permission_required = "files.change_document"
+
     def post(self, request, pk):
         doc = get_object_or_404(Document, pk=pk)
         doc.is_deleted = False
@@ -196,6 +196,7 @@ class DocumentTrashView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
     template_name = "files/trash.html"
     context_object_name = "documents"
     paginate_by = 25
+    permission_required = "files.view_document"
 
     def get_queryset(self):
         return (
@@ -206,6 +207,8 @@ class DocumentTrashView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
 
 
 class DocumentDownloadView(LoginRequiredMixin, PermissionRequiredMixin, View):
+    permission_required = "files.view_document"
+
     def get(self, request, pk):
         doc = get_object_or_404(Document, pk=pk, is_deleted=False)
         if not doc.file:
@@ -227,6 +230,7 @@ class DocumentVersionsView(LoginRequiredMixin, PermissionRequiredMixin, DetailVi
     model = Document
     template_name = "files/versions.html"
     context_object_name = "document"
+    permission_required = "files.view_document"
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
@@ -235,6 +239,8 @@ class DocumentVersionsView(LoginRequiredMixin, PermissionRequiredMixin, DetailVi
 
 
 class DocumentNewVersionView(LoginRequiredMixin, PermissionRequiredMixin, View):
+    permission_required = "files.change_document"
+
     def post(self, request, pk):
         old = get_object_or_404(Document, pk=pk)
         new_file = request.FILES.get("file")
@@ -257,138 +263,16 @@ class DocumentNewVersionView(LoginRequiredMixin, PermissionRequiredMixin, View):
             new_doc.uploaded_by = request.user
         new_doc.save()
         new_doc.tags.set(old.tags.all())
-
         old.is_latest = False
         old.save(update_fields=["is_latest"])
         messages.success(request, f"Создана версия v{new_doc.version}.")
         return redirect("files:document_detail", pk=new_doc.pk)
 
 
-# --------------------------------------------------- КАТЕГОРИИ ДОКУМЕНТОВ
-
-class DocumentCategoryListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
-    model = DocumentCategory
-    template_name = "files/category_list.html"
-    context_object_name = "categories"
-
-    def get_queryset(self):
-        return DocumentCategory.objects.select_related("parent").order_by("name")
-
-
-class DocumentCategoryCreateView(LoginRequiredMixin, PermissionRequiredMixin, CreateView):
-    model = DocumentCategory
-    form_class = DocumentCategoryForm
-    template_name = "files/category_form.html"
-    success_url = reverse_lazy("files:category_list")
-
-
-class DocumentCategoryUpdateView(LoginRequiredMixin, PermissionRequiredMixin, UpdateView):
-    model = DocumentCategory
-    form_class = DocumentCategoryForm
-    template_name = "files/category_form.html"
-    success_url = reverse_lazy("files:category_list")
-
-
-class DocumentCategoryDeleteView(LoginRequiredMixin, PermissionRequiredMixin, DeleteView):
-    model = DocumentCategory
-    template_name = "files/confirm_delete.html"
-    success_url = reverse_lazy("files:category_list")
-
-
-# --------------------------------------------------- КАТЕГОРИИ ТЕГОВ
-
-class TagCategoryListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
-    model = TagCategory
-    template_name = "files/tagcategory_list.html"
-    context_object_name = "categories"
-
-
-class TagCategoryCreateView(LoginRequiredMixin, PermissionRequiredMixin, CreateView):
-    model = TagCategory
-    form_class = TagCategoryForm
-    template_name = "files/tagcategory_form.html"
-    success_url = reverse_lazy("files:tagcategory_list")
-
-
-class TagCategoryUpdateView(LoginRequiredMixin, PermissionRequiredMixin, UpdateView):
-    model = TagCategory
-    form_class = TagCategoryForm
-    template_name = "files/tagcategory_form.html"
-    success_url = reverse_lazy("files:tagcategory_list")
-
-
-class TagCategoryDeleteView(LoginRequiredMixin, PermissionRequiredMixin, DeleteView):
-    model = TagCategory
-    template_name = "files/confirm_delete.html"
-    success_url = reverse_lazy("files:tagcategory_list")
-
-
-# --------------------------------------------------- ТЕГИ
-
-class TagListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
-    model = Tag
-    template_name = "files/tag_list.html"
-    context_object_name = "tags"
-
-    def get_queryset(self):
-        return Tag.objects.select_related("category").order_by("name")
-
-
-class TagCreateView(LoginRequiredMixin, PermissionRequiredMixin, CreateView):
-    model = Tag
-    form_class = TagForm
-    template_name = "files/tag_form.html"
-    success_url = reverse_lazy("files:tag_list")
-
-
-class TagUpdateView(LoginRequiredMixin, PermissionRequiredMixin, UpdateView):
-    model = Tag
-    form_class = TagForm
-    template_name = "files/tag_form.html"
-    success_url = reverse_lazy("files:tag_list")
-
-
-class TagDeleteView(LoginRequiredMixin, PermissionRequiredMixin, DeleteView):
-    model = Tag
-    template_name = "files/confirm_delete.html"
-    success_url = reverse_lazy("files:tag_list")
-
-
-# --------------------------------------------------- ПОДРАЗДЕЛЕНИЯ
-
-class DepartmentListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
-    model = Department
-    template_name = "files/department_list.html"
-    context_object_name = "departments"
-
-    def get_queryset(self):
-        return Department.objects.select_related("parent").order_by("name")
-
-
-class DepartmentCreateView(LoginRequiredMixin, PermissionRequiredMixin, CreateView):
-    model = Department
-    form_class = DepartmentForm
-    template_name = "files/department_form.html"
-    success_url = reverse_lazy("files:department_list")
-
-
-class DepartmentUpdateView(LoginRequiredMixin, PermissionRequiredMixin, UpdateView):
-    model = Department
-    form_class = DepartmentForm
-    template_name = "files/department_form.html"
-    success_url = reverse_lazy("files:department_list")
-
-
-class DepartmentDeleteView(LoginRequiredMixin, PermissionRequiredMixin, DeleteView):
-    model = Department
-    template_name = "files/confirm_delete.html"
-    success_url = reverse_lazy("files:department_list")
-
-
 # --------------------------------------------------- УДАЛЕНИЕ
 
 class DocumentBulkDeleteView(LoginRequiredMixin, PermissionRequiredMixin, View):
-    """Массовое мягкое удаление (POST: ids — comma-separated, reason — текст)."""
+    permission_required = "files.delete_document"
 
     def post(self, request):
         ids_raw = request.POST.get("ids", "")
@@ -411,13 +295,12 @@ class DocumentBulkDeleteView(LoginRequiredMixin, PermissionRequiredMixin, View):
                 "is_deleted", "deleted_at", "deleted_by", "deletion_reason",
             ])
             count += 1
-
         messages.success(request, f"Перемещено в корзину: {count}.")
         return redirect("files:document_list")
 
 
 class DocumentHardDeleteView(LoginRequiredMixin, PermissionRequiredMixin, View):
-    """Окончательное удаление одного документа из корзины + удаление файла с диска."""
+    permission_required = "files.delete_document"
 
     def post(self, request, pk):
         doc = get_object_or_404(Document, pk=pk, is_deleted=True)
@@ -433,7 +316,7 @@ class DocumentHardDeleteView(LoginRequiredMixin, PermissionRequiredMixin, View):
 
 
 class DocumentEmptyTrashView(LoginRequiredMixin, PermissionRequiredMixin, View):
-    """Очистить всю корзину — окончательно, с удалением файлов с диска."""
+    permission_required = "files.delete_document"
 
     def post(self, request):
         qs = Document.objects.filter(is_deleted=True)
@@ -448,3 +331,140 @@ class DocumentEmptyTrashView(LoginRequiredMixin, PermissionRequiredMixin, View):
             count += 1
         messages.success(request, f"Корзина очищена. Удалено файлов: {count}.")
         return redirect("files:document_trash")
+
+
+# --------------------------------------------------- КАТЕГОРИИ ДОКУМЕНТОВ
+
+class DocumentCategoryListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
+    model = DocumentCategory
+    template_name = "files/category_list.html"
+    context_object_name = "categories"
+    permission_required = "files.view_documentcategory"
+
+    def get_queryset(self):
+        return DocumentCategory.objects.select_related("parent").order_by("name")
+
+
+class DocumentCategoryCreateView(LoginRequiredMixin, PermissionRequiredMixin, CreateView):
+    model = DocumentCategory
+    form_class = DocumentCategoryForm
+    template_name = "files/category_form.html"
+    success_url = reverse_lazy("files:category_list")
+    permission_required = "files.add_documentcategory"
+
+
+class DocumentCategoryUpdateView(LoginRequiredMixin, PermissionRequiredMixin, UpdateView):
+    model = DocumentCategory
+    form_class = DocumentCategoryForm
+    template_name = "files/category_form.html"
+    success_url = reverse_lazy("files:category_list")
+    permission_required = "files.change_documentcategory"
+
+
+class DocumentCategoryDeleteView(LoginRequiredMixin, PermissionRequiredMixin, DeleteView):
+    model = DocumentCategory
+    template_name = "files/confirm_delete.html"
+    success_url = reverse_lazy("files:category_list")
+    permission_required = "files.delete_documentcategory"
+
+
+# --------------------------------------------------- КАТЕГОРИИ ТЕГОВ
+
+class TagCategoryListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
+    model = TagCategory
+    template_name = "files/tagcategory_list.html"
+    context_object_name = "categories"
+    permission_required = "files.view_tagcategory"
+
+
+class TagCategoryCreateView(LoginRequiredMixin, PermissionRequiredMixin, CreateView):
+    model = TagCategory
+    form_class = TagCategoryForm
+    template_name = "files/tagcategory_form.html"
+    success_url = reverse_lazy("files:tagcategory_list")
+    permission_required = "files.add_tagcategory"
+
+
+class TagCategoryUpdateView(LoginRequiredMixin, PermissionRequiredMixin, UpdateView):
+    model = TagCategory
+    form_class = TagCategoryForm
+    template_name = "files/tagcategory_form.html"
+    success_url = reverse_lazy("files:tagcategory_list")
+    permission_required = "files.change_tagcategory"
+
+
+class TagCategoryDeleteView(LoginRequiredMixin, PermissionRequiredMixin, DeleteView):
+    model = TagCategory
+    template_name = "files/confirm_delete.html"
+    success_url = reverse_lazy("files:tagcategory_list")
+    permission_required = "files.delete_tagcategory"
+
+
+# --------------------------------------------------- ТЕГИ
+
+class TagListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
+    model = Tag
+    template_name = "files/tag_list.html"
+    context_object_name = "tags"
+    permission_required = "files.view_tag"
+
+    def get_queryset(self):
+        return Tag.objects.select_related("category").order_by("name")
+
+
+class TagCreateView(LoginRequiredMixin, PermissionRequiredMixin, CreateView):
+    model = Tag
+    form_class = TagForm
+    template_name = "files/tag_form.html"
+    success_url = reverse_lazy("files:tag_list")
+    permission_required = "files.add_tag"
+
+
+class TagUpdateView(LoginRequiredMixin, PermissionRequiredMixin, UpdateView):
+    model = Tag
+    form_class = TagForm
+    template_name = "files/tag_form.html"
+    success_url = reverse_lazy("files:tag_list")
+    permission_required = "files.change_tag"
+
+
+class TagDeleteView(LoginRequiredMixin, PermissionRequiredMixin, DeleteView):
+    model = Tag
+    template_name = "files/confirm_delete.html"
+    success_url = reverse_lazy("files:tag_list")
+    permission_required = "files.delete_tag"
+
+
+# --------------------------------------------------- ПОДРАЗДЕЛЕНИЯ
+
+class DepartmentListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
+    model = Department
+    template_name = "files/department_list.html"
+    context_object_name = "departments"
+    permission_required = "files.view_department"
+
+    def get_queryset(self):
+        return Department.objects.select_related("parent").order_by("name")
+
+
+class DepartmentCreateView(LoginRequiredMixin, PermissionRequiredMixin, CreateView):
+    model = Department
+    form_class = DepartmentForm
+    template_name = "files/department_form.html"
+    success_url = reverse_lazy("files:department_list")
+    permission_required = "files.add_department"
+
+
+class DepartmentUpdateView(LoginRequiredMixin, PermissionRequiredMixin, UpdateView):
+    model = Department
+    form_class = DepartmentForm
+    template_name = "files/department_form.html"
+    success_url = reverse_lazy("files:department_list")
+    permission_required = "files.change_department"
+
+
+class DepartmentDeleteView(LoginRequiredMixin, PermissionRequiredMixin, DeleteView):
+    model = Department
+    template_name = "files/confirm_delete.html"
+    success_url = reverse_lazy("files:department_list")
+    permission_required = "files.delete_department"
