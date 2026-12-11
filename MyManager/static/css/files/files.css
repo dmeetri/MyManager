@@ -226,21 +226,27 @@
 .columns-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 4px 16px;
+  gap: 6px 12px;
 }
 
 .col-checkbox {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 4px 6px;
+  padding: 6px 10px;
   font-size: 13px;
   color: var(--color-gray);
   cursor: pointer;
-  border-radius: 2px;
   user-select: none;
+  background-color: transparent;
+  border: 1px solid var(--color-border);   /* базовая рамка, чтобы не «прыгало» при выборе */
+  border-radius: 3px;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
 }
-.col-checkbox:hover { background-color: var(--color-gray-hover); color: var(--color-white); }
+.col-checkbox:hover {
+  background-color: var(--color-gray-hover);
+  color: var(--color-white);
+}
 .col-checkbox input[type="checkbox"] {
   width: 16px;
   height: 16px;
@@ -249,10 +255,12 @@
   flex-shrink: 0;
 }
 
-/* ---------- таблица: горизонтальный скролл при большом числе колонок ---------- */
-.table-wrap {
-  overflow-x: auto;
+/* ВЫБРАННЫЙ блок — оранжевая рамка + лёгкая заливка */
+.col-checkbox:has(input[type="checkbox"]:checked) {
+  background-color: rgba(232, 103, 28, 0.12);
+  border-color: var(--color-orange);
+  color: var(--color-white);
 }
-.table-wrap .data-table {
-  min-width: max-content;
+.col-checkbox:has(input[type="checkbox"]:checked):hover {
+  background-color: rgba(232, 103, 28, 0.2);
 }

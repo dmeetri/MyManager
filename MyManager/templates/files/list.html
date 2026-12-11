@@ -31,7 +31,7 @@
         <a class="button" href="{% url 'files:document_list' %}">Сбросить</a>
       </div>
 
-      <details class="columns-panel" {% if not selected_columns %}open{% endif %}>
+      <details class="columns-panel" open id="columns-panel">
         <summary>Колонки таблицы ({{ selected_columns|length }} из {{ all_columns|length }})</summary>
 
         <div class="columns-actions">
@@ -124,4 +124,22 @@
     {% endif %}
   </div>
 </section>
+
+<script>
+  (function () {
+    var details = document.getElementById('columns-panel');
+    if (!details) return;
+    var KEY = 'files:columns-panel-open';
+
+    // восстановить состояние прошлого визита
+    var saved = localStorage.getItem(KEY);
+    if (saved === '0') details.open = false;
+    if (saved === '1') details.open = true;
+
+    // сохранять при каждом переключении
+    details.addEventListener('toggle', function () {
+      localStorage.setItem(KEY, details.open ? '1' : '0');
+    });
+  })();
+</script>
 {% endblock %}
