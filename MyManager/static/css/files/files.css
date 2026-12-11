@@ -108,6 +108,26 @@
 .badge--conf-secret { background-color: #4a1f1f; color: #f0a0a0; }
 .badges { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
 
+/* ---------- срок хранения: бейджи и подсветка ---------- */
+.badge--warning {
+  background-color: #4a2a1f;
+  color: #ffb87a;
+  border: 1px solid #ff8c3a;
+}
+.badge--expired {
+  background-color: #5a0000;
+  color: #ffaaaa;
+  border: 1px solid #ff3333;
+}
+.row-badges {
+  margin-top: 4px;
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.text-warning { color: #ffb87a; }
+.text-danger  { color: #ff6b6b; }
+
 /* ---------- формы ---------- */
 .form-card { display: flex; flex-direction: column; gap: 14px; }
 .form-row { display: flex; flex-direction: column; gap: 4px; }
@@ -189,6 +209,7 @@
   visibility: visible;
 }
 
+/* ---------- поля формы ---------- */
 .form-row__input input,
 .form-row__input select,
 .form-row__input textarea {
@@ -217,7 +238,7 @@
   color: var(--color-white);
 }
 
-/* ---------- детальная карточка ---------- */
+/* ---------- детальная карточка (старые классы, оставлены для совместимости) ---------- */
 .detail-grid {
   display: grid;
   grid-template-columns: 2fr 1fr;
@@ -227,6 +248,13 @@
 .kv { display: grid; grid-template-columns: 140px 1fr; gap: 6px 12px; font-size: 14px; }
 .kv dt { color: var(--color-gray); }
 .kv dd { color: var(--color-white); margin: 0; }
+.detail-main {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.detail-main > div > h4 { margin-bottom: 6px; }
+.detail-main > div > p  { font-size: 14px; line-height: 1.5; }
 
 /* ---------- теги ---------- */
 .tag-list { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -316,7 +344,7 @@
   cursor: pointer;
   user-select: none;
   background-color: transparent;
-  border: 1px solid var(--color-border);   /* базовая рамка, чтобы не «прыгало» при выборе */
+  border: 1px solid var(--color-border);
   border-radius: 3px;
   transition: background-color 0.15s, border-color 0.15s, color 0.15s;
 }
@@ -331,8 +359,6 @@
   cursor: pointer;
   flex-shrink: 0;
 }
-
-/* ВЫБРАННЫЙ блок — оранжевая рамка + лёгкая заливка */
 .col-checkbox:has(input[type="checkbox"]:checked) {
   background-color: rgba(232, 103, 28, 0.12);
   border-color: var(--color-orange);
@@ -342,52 +368,75 @@
   background-color: rgba(232, 103, 28, 0.2);
 }
 
-/* ---------- центрированная страница формы (create / update) ---------- */
-.form-page {
-  width: 100%;
-  max-width: 800px;
-  margin-inline: auto;          /* центрируем по горизонтали */
-  display: flex;
-  flex-direction: column;
-  gap: 20px;                    /* тот же gap, что у .section-container */
-}
-/* ---------- срок хранения: бейджи и подсветка ---------- */
-.badge--warning {
-  background-color: #4a2a1f;
-  color: #ffb87a;
-  border: 1px solid #ff8c3a;
-}
-.badge--expired {
-  background-color: #5a0000;
-  color: #ffaaaa;
-  border: 1px solid #ff3333;
-}
-.row-badges {
-  margin-top: 4px;
-  display: flex;
-  gap: 4px;
-  flex-wrap: wrap;
-}
-.text-warning { color: #ffb87a; }
-.text-danger  { color: #ff6b6b; }
-
-/* ---------- страница карточки документа ---------- */
+/* ---------- центрированные страницы (create / update / detail) ---------- */
+.form-page,
 .detail-page {
   width: 100%;
-  max-width: 1000px;
   margin-inline: auto;
   display: flex;
   flex-direction: column;
   gap: 20px;
 }
+.form-page { max-width: 800px; }
+.detail-page { max-width: 1000px; }
 
-.detail-main {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+.detail-description {
+  margin-top: 10px;
+  font-size: 14px;
+  color: var(--color-gray);
+  line-height: 1.5;
+  max-width: 700px;
 }
-.detail-main > div > h4 { margin-bottom: 6px; }
-.detail-main > div > p  { font-size: 14px; line-height: 1.5; }
+.block-title { margin-bottom: 10px; }
+
+/* ---------- реквизиты: плитки ---------- */
+.kv-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 10px;
+}
+.kv-tile {
+  padding: 8px 10px;
+  border: 1px solid var(--color-border);
+  background-color: var(--color-background);
+  min-width: 0;
+}
+.kv-tile__label {
+  font-size: 11px;
+  color: var(--color-gray);
+  opacity: 0.7;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 4px;
+}
+.kv-tile__value {
+  font-size: 14px;
+  color: var(--color-white);
+  word-break: break-word;
+}
+
+/* ---------- сворачиваемые блоки (теги и т.п.) ---------- */
+.collapsible > summary {
+  cursor: pointer;
+  color: var(--color-gray);
+  font-size: 13px;
+  font-weight: 600;
+  user-select: none;
+  padding: 4px 0;
+  list-style: none;
+}
+.collapsible > summary::-webkit-details-marker { display: none; }
+.collapsible > summary::before {
+  content: "▸";
+  display: inline-block;
+  width: 12px;
+  margin-right: 6px;
+  transition: transform 0.15s;
+}
+.collapsible[open] > summary::before { transform: rotate(90deg); }
+.collapsible > summary:hover { color: var(--color-white); }
+.collapsible[open] > summary { color: var(--color-white); }
+.collapsible__body { margin-top: 10px; }
 
 /* ---------- файл: компактная строка ---------- */
 .file-info {

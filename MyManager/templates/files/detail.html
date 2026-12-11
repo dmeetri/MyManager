@@ -23,6 +23,9 @@
             <span class="badge badge--warning">Осталось {{ document.days_until_retention }} дн.</span>
           {% endif %}
         </div>
+        {% if document.description %}
+          <p class="detail-description">{{ document.description|linebreaksbr }}</p>
+        {% endif %}
       </div>
       <div class="page-header__actions">
         <a class="button" href="{% url 'files:document_list' %}">← К списку</a>
@@ -38,47 +41,79 @@
     </div>
 
     <div class="main-block">
-      <div class="detail-grid">
-        <div class="detail-main">
-          <div>
-            <h4>Описание</h4>
-            <p>{{ document.description|default:"—"|linebreaksbr }}</p>
-          </div>
-
-          {% if document.tags.all %}
-          <div>
-            <h4>Теги</h4>
-            <div class="tag-list">
-              {% for tag in document.tags.all %}
-                <span class="tag">{{ tag.name }}{% if tag.category %} <span class="muted">· {{ tag.category.name }}</span>{% endif %}</span>
-              {% endfor %}
-            </div>
-          </div>
-          {% endif %}
+      <h4 class="block-title">Реквизиты</h4>
+      <div class="kv-tiles">
+        <div class="kv-tile">
+          <div class="kv-tile__label">Номер</div>
+          <div class="kv-tile__value">{{ document.document_number|default:"—" }}</div>
         </div>
-
-        <dl class="kv">
-          <dt>Номер</dt><dd>{{ document.document_number|default:"—" }}</dd>
-          <dt>Категория</dt><dd>{{ document.category|default:"—" }}</dd>
-          <dt>Отдел</dt><dd>{{ document.department|default:"—" }}</dd>
-          <dt>Дата документа</dt><dd>{{ document.document_date|date:"d.m.Y"|default:"—" }}</dd>
-          <dt>Автор</dt><dd>{{ document.author|default:"—" }}</dd>
-          <dt>Подписал</dt><dd>{{ document.signed_by|default:"—" }}</dd>
-          <dt>Источник</dt><dd>{{ document.source|default:"—" }}</dd>
-          <dt>Язык</dt><dd>{{ document.language|default:"—" }}</dd>
-          <dt>Хранить до</dt><dd>
+        <div class="kv-tile">
+          <div class="kv-tile__label">Категория</div>
+          <div class="kv-tile__value">{{ document.category|default:"—" }}</div>
+        </div>
+        <div class="kv-tile">
+          <div class="kv-tile__label">Отдел</div>
+          <div class="kv-tile__value">{{ document.department|default:"—" }}</div>
+        </div>
+        <div class="kv-tile">
+          <div class="kv-tile__label">Дата документа</div>
+          <div class="kv-tile__value">{{ document.document_date|date:"d.m.Y"|default:"—" }}</div>
+        </div>
+        <div class="kv-tile">
+          <div class="kv-tile__label">Автор</div>
+          <div class="kv-tile__value">{{ document.author|default:"—" }}</div>
+        </div>
+        <div class="kv-tile">
+          <div class="kv-tile__label">Подписал</div>
+          <div class="kv-tile__value">{{ document.signed_by|default:"—" }}</div>
+        </div>
+        <div class="kv-tile">
+          <div class="kv-tile__label">Источник</div>
+          <div class="kv-tile__value">{{ document.source|default:"—" }}</div>
+        </div>
+        <div class="kv-tile">
+          <div class="kv-tile__label">Язык</div>
+          <div class="kv-tile__value">{{ document.language|default:"—" }}</div>
+        </div>
+        <div class="kv-tile">
+          <div class="kv-tile__label">Хранить до</div>
+          <div class="kv-tile__value">
             {% if document.retention_until %}
               <span class="{% if document.is_retention_expired %}text-danger{% elif document.is_retention_expiring %}text-warning{% endif %}">
                 {{ document.retention_until|date:"d.m.Y" }}
               </span>
             {% else %}—{% endif %}
-          </dd>
-          <dt>Загрузил</dt><dd>{{ document.uploaded_by|default:"—" }}</dd>
-          <dt>Загружен</dt><dd>{{ document.uploaded_at|date:"d.m.Y H:i" }}</dd>
-          <dt>Обновлён</dt><dd>{{ document.updated_at|date:"d.m.Y H:i" }}</dd>
-        </dl>
+          </div>
+        </div>
+        <div class="kv-tile">
+          <div class="kv-tile__label">Загрузил</div>
+          <div class="kv-tile__value">{{ document.uploaded_by|default:"—" }}</div>
+        </div>
+        <div class="kv-tile">
+          <div class="kv-tile__label">Загружен</div>
+          <div class="kv-tile__value">{{ document.uploaded_at|date:"d.m.Y H:i" }}</div>
+        </div>
+        <div class="kv-tile">
+          <div class="kv-tile__label">Обновлён</div>
+          <div class="kv-tile__value">{{ document.updated_at|date:"d.m.Y H:i" }}</div>
+        </div>
       </div>
     </div>
+
+    {% if document.tags.all %}
+    <div class="main-block">
+      <details class="collapsible" id="tags-panel" open>
+        <summary>Теги ({{ document.tags.count }})</summary>
+        <div class="collapsible__body">
+          <div class="tag-list">
+            {% for tag in document.tags.all %}
+              <span class="tag">{{ tag.name }}{% if tag.category %} <span class="muted">· {{ tag.category.name }}</span>{% endif %}</span>
+            {% endfor %}
+          </div>
+        </div>
+      </details>
+    </div>
+    {% endif %}
 
     <div class="main-block file-info">
       <div class="file-info__row">
@@ -130,4 +165,20 @@
 
   </div>
 </section>
+
+<script>
+  (function () {
+    var details = document.getElementById('tags-panel');
+    if (!details) return;
+    var KEY = 'files:tags-panel-open';
+
+    var saved = localStorage.getItem(KEY);
+    if (saved === '0') details.open = false;
+    if (saved === '1') details.open = true;
+
+    details.addEventListener('toggle', function () {
+      localStorage.setItem(KEY, details.open ? '1' : '0');
+    });
+  })();
+</script>
 {% endblock %}
