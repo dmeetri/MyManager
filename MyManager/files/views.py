@@ -1,5 +1,7 @@
 import os
+from datetime import timedelta
 
+from django.utils import timezone
 from django.db.models import Q
 from django.contrib import messages
 from django.http import FileResponse, Http404
@@ -82,6 +84,21 @@ class DocumentListView(ListView):
             qs = qs.filter(status=g["status"])
         if g.get("tag"):
             qs = qs.filter(tags__id=g["tag"])
+
+        expiring = g.get("expiring_days")
+        if expiring:
+            try:
+                days = int(expiring)
+            except (TypeError, ValueError):
+                days = 0
+            if days > 0:
+                today = timezone.localdate()
+                qs = qs.filter(
+                    retention_until__isnull=False,
+                    retention_until__gte=today,
+                    retention_until__lte=today + timedelta(days=days),
+                )
+
         return qs.distinct()
 
     def get_context_data(self, **kwargs):

@@ -111,6 +111,8 @@ class Tag(models.Model):
 
 # Сам документ
 class Document(models.Model):
+    RETENTION_WARNING_DAYS = 5
+
     class Status(models.TextChoices):
         DRAFT = "draft", "Черновик"
         ACTIVE = "active", "Действующий"
@@ -277,6 +279,25 @@ class Document(models.Model):
         if not self.is_deleted:
             self.deleted_at = None
         super().save(*args, **kwargs)
+
+    @property
+    def days_until_retention(self):
+        """Сколько дней осталось до конца хранения (может быть отрицательным)."""
+        if not self.retention_until:
+            return None
+        return (self.retention_until - timezone.localdate()).days
+
+    @property
+    def is_retention_expiring(self):
+        """True, если срок хранения истекает в ближайшие RETENTION_WARNING_DAYS дней."""
+        d = self.days_until_retention
+        return d is not None and 0 <= d <= self.RETENTION_WARNING_DAYS
+
+    @property
+    def is_retention_expired(self):
+        """True, если срок хранения уже прошёл."""
+        d = self.days_until_retention
+        return d is not None and d < 0
 
     def __str__(self):
         return self.title

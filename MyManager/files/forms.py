@@ -31,6 +31,18 @@ class DocumentFilterForm(forms.Form):
         queryset=Tag.objects.all(),
         required=False, label="", empty_label="Все теги",
     )
+    expiring_days = forms.ChoiceField(
+        required=False,
+        label="",
+        choices=[
+            ("",  "Срок хранения: все"),
+            ("3", "Истекает ≤ 3 дней"),
+            ("5", "Истекает ≤ 5 дней"),
+            ("7", "Истекает ≤ 7 дней"),
+            ("14","Истекает ≤ 14 дней"),
+            ("30","Истекает ≤ 30 дней"),
+        ],
+    )
 
 
 class DocumentForm(forms.ModelForm):

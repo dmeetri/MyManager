@@ -27,6 +27,7 @@
         {{ form.department }}
         {{ form.status }}
         {{ form.tag }}
+        {{ form.expiring_days }}
         <button class="button button--primary" type="submit">Фильтровать</button>
         <a class="button" href="{% url 'files:document_list' %}">Сбросить</a>
       </div>
@@ -91,6 +92,21 @@
               {% if doc.original_filename %}
                 <div class="muted">{{ doc.original_filename }}</div>
               {% endif %}
+              {% if doc.is_retention_expiring or doc.is_retention_expired %}
+                <div class="row-badges">
+                  {% if doc.is_retention_expiring %}
+                    <span class="badge badge--warning"
+                          title="Срок хранения истекает {{ doc.retention_until|date:'d.m.Y' }}">
+                      ⏳ Осталось {{ doc.days_until_retention }} дн.
+                    </span>
+                  {% elif doc.is_retention_expired %}
+                    <span class="badge badge--expired"
+                          title="Срок хранения истёк {{ doc.retention_until|date:'d.m.Y' }}">
+                      ⛔ Срок хранения истёк
+                    </span>
+                  {% endif %}
+                </div>
+              {% endif %}
             </td>
             {% if "document_number" in selected_columns %}<td>{{ doc.document_number|default:"—" }}</td>{% endif %}
             {% if "category" in selected_columns %}<td>{{ doc.category|default:"—" }}</td>{% endif %}
@@ -109,7 +125,15 @@
             {% if "version" in selected_columns %}<td>v{{ doc.version }}</td>{% endif %}
             {% if "document_date" in selected_columns %}<td>{{ doc.document_date|date:"d.m.Y"|default:"—" }}</td>{% endif %}
             {% if "uploaded_at" in selected_columns %}<td>{{ doc.uploaded_at|date:"d.m.Y H:i" }}</td>{% endif %}
-            {% if "retention_until" in selected_columns %}<td>{{ doc.retention_until|date:"d.m.Y"|default:"—" }}</td>{% endif %}
+            {% if "retention_until" in selected_columns %}
+            <td>
+              {% if doc.retention_until %}
+                <span class="{% if doc.is_retention_expired %}text-danger{% elif doc.is_retention_expiring %}text-warning{% endif %}">
+                  {{ doc.retention_until|date:"d.m.Y" }}
+                </span>
+              {% else %}—{% endif %}
+            </td>
+            {% endif %}
             <td class="row-actions">
               <a class="button button--sm" href="{% url 'files:document_download' doc.pk %}">Скачать</a>
               <a class="button button--sm" href="{% url 'files:document_update' doc.pk %}">Изменить</a>

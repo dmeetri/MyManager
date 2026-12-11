@@ -351,3 +351,22 @@
   flex-direction: column;
   gap: 20px;                    /* тот же gap, что у .section-container */
 }
+/* ---------- срок хранения: бейджи и подсветка ---------- */
+.badge--warning {
+  background-color: #4a2a1f;
+  color: #ffb87a;
+  border: 1px solid #ff8c3a;
+}
+.badge--expired {
+  background-color: #5a0000;
+  color: #ffaaaa;
+  border: 1px solid #ff3333;
+}
+.row-badges {
+  margin-top: 4px;
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.text-warning { color: #ffb87a; }
+.text-danger  { color: #ff6b6b; }
