@@ -54,7 +54,6 @@
           {% if user.is_staff %}<a href="{% url 'metrics:dashboard' %}">Дашборд</a>{% endif %}
           {% if perms.auth.view_user %}<a href="{% url 'users:user_list' %}">Пользователи</a>{% endif %}
           {% if perms.auth.view_group %}<a href="{% url 'users:group_list' %}">Группы</a>{% endif %}
-          {% if user.is_staff %}<a href="/admin/">Django Admin</a>{% endif %}
         </div>
       </div>
       {% endif %}
